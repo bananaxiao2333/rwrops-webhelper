@@ -2,8 +2,9 @@ import { useState, useRef } from "react";
 import { useT } from "../i18n.jsx";
 import VizFrame from "./VizFrame";
 
-const KillChart = ({ killProbability = 0, decayStart = 0, decayEnd = 0 }) => {
-  const startD = decayStart * 100, endD = decayEnd * 100;
+// decay start/end are times in seconds. The chart's X axis is distance in
+// metres, so callers pass `projectile_speed * time` (m/s × s = m).
+const KillChart = ({ killProbability = 0, startD = 0, endD = 0 }) => {
   const maxD = Math.max(endD + 10, 100);
   const W = 600, H = 200, pad = { t: 12, r: 16, b: 28, l: 44 };
   const iW = W - pad.l - pad.r, iH = H - pad.t - pad.b;
@@ -86,12 +87,23 @@ export default function GunPerformanceVisualization({ item }) {
     && item.suppressed === undefined)) return null;
 
   const stats = [];
+  // decay fields are seconds, not metres; distance = projectile_speed × time.
+  const speed = item.projectile_speed;
+  const hasSpeed = typeof speed === "number" && speed > 0;
+  const decayDistance = (time) => (hasSpeed ? speed * time : null);
+  const formatDecay = (time) => {
+    const distance = decayDistance(time);
+    return distance === null
+      ? time.toFixed(3) + "s"
+      : distance.toFixed(0) + "m (" + time.toFixed(3) + "s)";
+  };
+
   if (item.projectile_result_kill_probability !== undefined)
     stats.push({ label: t("kill_prob"), value: (item.projectile_result_kill_probability * 100).toFixed(1) + "%", accent: true });
   if (item.projectile_result_kill_decay_start_time !== undefined)
-    stats.push({ label: t("decay_at"), value: (item.projectile_result_kill_decay_start_time * 100).toFixed(0) + "m" });
+    stats.push({ label: t("decay_at"), value: formatDecay(item.projectile_result_kill_decay_start_time) });
   if (item.projectile_result_kill_decay_end_time !== undefined)
-    stats.push({ label: t("zero_at"), value: (item.projectile_result_kill_decay_end_time * 100).toFixed(0) + "m" });
+    stats.push({ label: t("zero_at"), value: formatDecay(item.projectile_result_kill_decay_end_time) });
   if (item.retrigger_time !== undefined) {
     const rpm = item.retrigger_time > 0 ? (60 / item.retrigger_time).toFixed(0) : 0;
     stats.push({ label: t("fire_rate"), value: item.retrigger_time.toFixed(3) + "s / " + rpm + t("rpm") });
@@ -99,7 +111,7 @@ export default function GunPerformanceVisualization({ item }) {
   if (item.magazine_size !== undefined)
     stats.push({ label: t("magazine"), value: item.magazine_size === -1 ? "∞" : item.magazine_size });
   if (item.projectile_speed !== undefined)
-    stats.push({ label: t("mv"), value: item.projectile_speed.toFixed(0) + " m/s" });
+    stats.push({ label: t("mv"), value: speed.toFixed(0) + " m/s" });
   if (item.projectiles_per_shot !== undefined)
     stats.push({ label: t("pellets"), value: item.projectiles_per_shot });
   if (item.accuracy_factor !== undefined)
@@ -128,14 +140,15 @@ export default function GunPerformanceVisualization({ item }) {
         ))}
       </div>
 
-      {item.projectile_result_kill_probability !== undefined &&
+      {hasSpeed &&
+        item.projectile_result_kill_probability !== undefined &&
         item.projectile_result_kill_decay_start_time !== undefined &&
         item.projectile_result_kill_decay_end_time !== undefined && (
         <div style={{ padding: "8px 0" }}>
           <KillChart
             killProbability={item.projectile_result_kill_probability}
-            decayStart={item.projectile_result_kill_decay_start_time}
-            decayEnd={item.projectile_result_kill_decay_end_time}
+            startD={decayDistance(item.projectile_result_kill_decay_start_time)}
+            endD={decayDistance(item.projectile_result_kill_decay_end_time)}
           />
         </div>
       )}
