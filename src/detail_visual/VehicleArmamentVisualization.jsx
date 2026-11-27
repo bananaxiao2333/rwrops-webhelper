@@ -54,12 +54,12 @@ export default function VehicleArmamentVisualization({ item }) {
                     title={wk}
                     style={{ textTransform: "capitalize", fontWeight: 600 }}
                   >
-                    <Icon icon="mdi:gun" style={{ fontSize: 12, marginRight: 4, verticalAlign: "-1px" }} />
+                    <Icon aria-hidden="true" icon="mdi:gun" style={{ fontSize: 12, marginRight: 4, verticalAlign: "-1px" }} />
                     {humanize(base)}
                   </a>
                 ) : (
                   <span style={{ color: "var(--text-muted)" }}>
-                    <Icon icon="mdi:gun-off" style={{ fontSize: 12, marginRight: 4 }} />
+                    <Icon aria-hidden="true" icon="mdi:gun-off" style={{ fontSize: 12, marginRight: 4 }} />
                     {t("no_weapon")}
                   </span>
                 )}

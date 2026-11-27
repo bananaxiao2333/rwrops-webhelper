@@ -79,13 +79,13 @@ export default function EventVisualization({ item }) {
                   color: event.type === "combat_result" ? "var(--danger)" : "var(--info)",
                   textTransform: "uppercase", flexShrink: 0,
                 }}>
-                  <Icon icon={event.type === "combat_result" ? "mdi:sword-cross" : "mdi:chart-line"}
+                  <Icon aria-hidden="true" icon={event.type === "combat_result" ? "mdi:sword-cross" : "mdi:chart-line"}
                     style={{ fontSize: 10 }} />
                   {event.type === "combat_result" ? t("state") : t("stats")}
                 </span>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
-                  <Icon icon={ICON_MAP[event.class] || "mdi:information-outline"}
+                  <Icon aria-hidden="true" icon={ICON_MAP[event.class] || "mdi:information-outline"}
                     style={{ fontSize: "var(--font-base)", color: "var(--accent)", flexShrink: 0 }} />
                   <span style={{
                     textTransform: "uppercase", fontSize: "var(--font-sm)",
@@ -108,12 +108,12 @@ export default function EventVisualization({ item }) {
                   {event.consumesItem !== undefined ? (
                     event.consumesItem ? (
                       <span style={{ color: "var(--danger)", fontWeight: 600, fontSize: "var(--font-xxs)" }}>
-                        <Icon icon="mdi:delete" style={{ fontSize: 11, marginRight: 2 }} />
+                        <Icon aria-hidden="true" icon="mdi:delete" style={{ fontSize: 11, marginRight: 2 }} />
                         {t("consumes")}
                       </span>
                     ) : (
                       <span style={{ color: "var(--success)", fontSize: "var(--font-xxs)" }}>
-                        <Icon icon="mdi:check" style={{ fontSize: 11 }} />
+                        <Icon aria-hidden="true" icon="mdi:check" style={{ fontSize: 11 }} />
                       </span>
                     )
                   ) : (
@@ -121,7 +121,7 @@ export default function EventVisualization({ item }) {
                   )}
                 </span>
 
-                <Icon icon={isExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}
+                <Icon aria-hidden="true" icon={isExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}
                   style={{ fontSize: 14, color: "var(--text-dim)", flexShrink: 0 }} />
               </div>
 
@@ -158,7 +158,7 @@ export default function EventVisualization({ item }) {
           fontSize: "var(--font-xxs)", color: "var(--text-dim)",
           display: "flex", alignItems: "center", gap: 4,
         }}>
-          <Icon icon="mdi:mouse" style={{ fontSize: 10 }} />
+          <Icon aria-hidden="true" icon="mdi:mouse" style={{ fontSize: 10 }} />
           {t("click_collapse")}
         </div>
       )}

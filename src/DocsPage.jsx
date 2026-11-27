@@ -454,7 +454,7 @@ export function DocsListPage({ isMobile }) {
                 border: "2px solid var(--accent)", borderRadius: "50%",
                 color: "var(--accent)", flexShrink: 0,
               }}>
-                <Icon icon="ph:book-open-text" width={isMobile ? 18 : 24} height={isMobile ? 18 : 24} />
+                <Icon aria-hidden="true" icon="ph:book-open-text" width={isMobile ? 18 : 24} height={isMobile ? 18 : 24} />
               </span>
               <span>{t("nav_docs")}</span>
             </div>
@@ -466,7 +466,7 @@ export function DocsListPage({ isMobile }) {
           </div>
 
           {/* Search button */}
-          <button onClick={() => setSearchOpen(true)}
+          <button type="button" onClick={() => setSearchOpen(true)}
             title={t("doc_search_shortcut")}
             style={{
               display: "flex", alignItems: "center", gap: 6,
@@ -480,7 +480,7 @@ export function DocsListPage({ isMobile }) {
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.color = "var(--accent)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; e.currentTarget.style.color = "var(--text-muted)"; }}
           >
-            <Icon icon="ph:magnifying-glass" width={isMobile ? 14 : 16} height={isMobile ? 14 : 16} />
+            <Icon aria-hidden="true" icon="ph:magnifying-glass" width={isMobile ? 14 : 16} height={isMobile ? 14 : 16} />
             <span>{isMobile ? "" : t("doc_search_shortcut")}</span>
           </button>
         </div>
@@ -531,7 +531,7 @@ export function DocsListPage({ isMobile }) {
                   flexShrink: 0,
                   color: "var(--accent)", opacity: 0.5,
                 }}>
-                  <Icon icon="ph:article" width={isMobile ? 28 : 36} height={isMobile ? 28 : 36} />
+                  <Icon aria-hidden="true" icon="ph:article" width={isMobile ? 28 : 36} height={isMobile ? 28 : 36} />
                 </span>
 
                 {/* Text */}
@@ -566,7 +566,7 @@ export function DocsListPage({ isMobile }) {
                   color: "var(--accent)", flexShrink: 0,
                   opacity: 0.3, transition: "opacity var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth)",
                 }} className="card-arrow">
-                  <Icon icon="ph:caret-right" width={isMobile ? 14 : 18} height={isMobile ? 14 : 18} />
+                  <Icon aria-hidden="true" icon="ph:caret-right" width={isMobile ? 14 : 18} height={isMobile ? 14 : 18} />
                 </span>
               </a>
             );
@@ -605,7 +605,7 @@ function DocToc({ headings, isMobile }) {
 
   return (
     <>
-      <button onClick={() => setOpen(!open)} style={{
+      <button type="button" onClick={() => setOpen(!open)} style={{
         position: "fixed", left: isMobile ? 6 : 12, bottom: isMobile ? 50 : 70,
         zIndex: 50, cursor: "pointer",
         width: 30, height: 30,
@@ -822,7 +822,7 @@ export default function DocsPage({ slug }) {
         </div>
 
         {/* Search button in article view */}
-        <button onClick={() => setSearchOpen(true)}
+        <button type="button" onClick={() => setSearchOpen(true)}
           title={t("doc_search_shortcut")}
           style={{
             display: "flex", alignItems: "center", gap: 6,

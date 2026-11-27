@@ -50,7 +50,7 @@ export default function StanceVisualization({ item }) {
                   <img src={stanceImage} alt={stance.state_key}
                     style={{ width: 18, height: 18, objectFit: "contain", imageRendering: "pixelated", marginRight: 5, verticalAlign: "-5px" }} />
                 ) : (
-                  <Icon icon="mdi:run-fast" style={{ fontSize: 12, marginRight: 5, verticalAlign: "-1px" }} />
+                  <Icon aria-hidden="true" icon="mdi:run-fast" style={{ fontSize: 12, marginRight: 5, verticalAlign: "-1px" }} />
                 )}
                 {t(stance.state_key)}
               </dt>

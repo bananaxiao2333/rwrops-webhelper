@@ -141,29 +141,25 @@ export const DataProvider = ({ children }) => {
         if (firstLoad) {
           loadSet(8, "INITIALIZING", "Terminal boot sequence engaged");
           loadAppendLog("log-1", "Initializing system…");
-          await new Promise((r) => setTimeout(r, 80));
-
-          // ── Fetch metadata ──
-          loadSet(15, "LOADING METADATA", isRemote ? `Fetching ${metadataUrl}` : `Reading ${metadataUrl}`);
-          loadAppendLog("log-2", "Loading metadata…");
+          // ── Metadata and data package are independent: start both at once
+          // instead of waiting for metadata's full round-trip first. ──
+          loadSet(15, "LOADING", isRemote ? `Fetching ${metadataUrl} + ${dataUrl}` : `Reading metadata + data package`);
+          loadAppendLog("log-2", "Loading metadata and data package…");
         } else {
           setSwitching(true);
         }
 
-        const metaResp = await fetch(metadataUrl);
+        const [metaResp, dataResp] = await Promise.all([
+          fetch(metadataUrl),
+          fetch(dataUrl),
+        ]);
+        if (cancelled) return;
         if (!metaResp.ok) throw new Error(`Metadata fetch failed: ${metaResp.status}`);
+        if (!dataResp.ok) throw new Error(`Data fetch failed: ${dataResp.status}`);
+
         const metaText = await metaResp.text();
         const parsedMeta = parseMetadata(metaText);
         if (!cancelled) setMetadata(parsedMeta);
-
-        // ── Fetch data package ──
-        if (firstLoad) {
-          loadSet(25, "LOADING DATA PACKAGE", isRemote ? `Fetching ${dataUrl}` : `Reading ${dataUrl}`);
-          loadAppendLog("log-3", "Loading data package…");
-        }
-        const dataResp = await fetch(dataUrl);
-        if (cancelled) return;
-        if (!dataResp.ok) throw new Error(`Data fetch failed: ${dataResp.status}`);
 
         if (firstLoad) {
           loadSet(55, "PROCESSING MANIFEST", "Parsing entity registries…");
@@ -180,9 +176,6 @@ export const DataProvider = ({ children }) => {
           loadSet(100, "MANIFEST LOADED", cats.length + " registries · " + totalEntities + " entities catalogued");
           loadAppendLog("log-5", "Manifest loaded — " + cats.length + " registries, " + totalEntities + " entities");
           loadPrompt("Select category to proceed");
-          // Brief pause so user sees 100%
-          await new Promise((r) => setTimeout(r, 500));
-          if (cancelled) return;
         }
 
         setData(raw);
@@ -245,7 +238,7 @@ export const DataProvider = ({ children }) => {
         <div role="alert" style={{ textAlign: "center", borderRadius: "var(--radius-md)", border: "1px solid var(--danger)", padding: "2rem 3rem", background: "var(--bg-surface)" }}>
           <div style={{ fontSize: "1.25rem", color: "var(--danger)", fontWeight: 600, marginBottom: "1rem", letterSpacing: "-0.01em" }}>Connection Error</div>
           <p style={{ color: "var(--text-secondary)", marginBottom: "1.5rem", fontSize: "0.85rem" }}>{error}</p>
-          <button
+          <button type="button"
             onClick={retry}
             style={{
               padding: "0.5rem 1.5rem", background: "transparent", color: "var(--accent)",

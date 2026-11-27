@@ -11,15 +11,11 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes("node_modules")) {
-            return id
-              .toString()
-              .split("node_modules/")[1]
-              .split("/")[0]
-              .toString();
-          }
-        },
+        // No manualChunks: splitting by node_modules directory used to assign
+        // shared transitive deps (e.g. React internals) to the first importer's
+        // chunk. That made react-dom depend on the three.js chunk and pulled
+        // ~890KB into first-screen modulepreload. Rolldown's automatic
+        // code-splitting keeps lazy routes' deps out of the entry graph.
       },
     },
   },

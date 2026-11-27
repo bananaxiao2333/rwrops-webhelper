@@ -79,7 +79,7 @@ export default function ModifiersVisualization({ item }) {
           return (
             <div className="article-row" key={i}>
               <dt>
-                <Icon icon={meta.icon} style={{ fontSize: 11, marginRight: 5, verticalAlign: "-1px" }} />
+                <Icon aria-hidden="true" icon={meta.icon} style={{ fontSize: 11, marginRight: 5, verticalAlign: "-1px" }} />
                 {humanize(meta.label)}
               </dt>
               <dd>

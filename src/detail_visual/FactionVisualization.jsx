@@ -40,7 +40,7 @@ export default function FactionVisualization({ item }) {
             </div>
           ))}
           <span style={{ marginLeft: "auto", fontSize: "var(--font-sm)", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4 }}>
-            <Icon icon="mdi:radio" style={{ fontSize: 11 }} />
+            <Icon aria-hidden="true" icon="mdi:radio" style={{ fontSize: 11 }} />
             {t("queue")}: {item.radio_queue_size || 0}
           </span>
         </div>
@@ -96,7 +96,7 @@ export default function FactionVisualization({ item }) {
                   </div>
                   {rank.hud_icon?.filename && (
                     <div style={{ fontSize: "var(--font-xxs)", color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
-                      <Icon icon="mdi:file-image-outline" style={{ fontSize: 9, marginRight: 3 }} />
+                      <Icon aria-hidden="true" icon="mdi:file-image-outline" style={{ fontSize: 9, marginRight: 3 }} />
                       {rank.hud_icon.filename}
                     </div>
                   )}

@@ -31,7 +31,7 @@ function RefChip({ label, href, title }) {
   if (!href) {
     return (
       <span className="article-chip" style={{ ...style, color: "var(--text-muted)" }} title={title}>
-        <Icon icon="mdi:file-outline" style={{ fontSize: 11, opacity: 0.6 }} />
+        <Icon aria-hidden="true" icon="mdi:file-outline" style={{ fontSize: 11, opacity: 0.6 }} />
         {label}
       </span>
     );
@@ -44,7 +44,7 @@ function RefChip({ label, href, title }) {
       title={title || label}
       style={style}
     >
-      <Icon icon="mdi:file-code-outline" style={{ fontSize: 11, color: "var(--accent)" }} />
+      <Icon aria-hidden="true" icon="mdi:file-code-outline" style={{ fontSize: 11, color: "var(--accent)" }} />
       {label}
     </a>
   );
@@ -113,7 +113,7 @@ export default function ScriptModuleVisualization({ item }) {
                 <dd style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {cls?.base ? (
                     <>
-                      <Icon icon="mdi:arrow-left-thin" style={{ fontSize: 14, color: "var(--border-heavy)" }} />
+                      <Icon aria-hidden="true" icon="mdi:arrow-left-thin" style={{ fontSize: 14, color: "var(--border-heavy)" }} />
                       <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>{cls.base}</span>
                     </>
                   ) : (
@@ -148,7 +148,7 @@ export default function ScriptModuleVisualization({ item }) {
                       display: "inline-flex", alignItems: "center", gap: 5,
                       fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)",
                     }}>
-                      <Icon icon="mdi:progress-wrench" style={{ fontSize: 11, color: "var(--accent)" }} />
+                      <Icon aria-hidden="true" icon="mdi:progress-wrench" style={{ fontSize: 11, color: "var(--accent)" }} />
                       {n}
                     </span>
                   ))}
@@ -168,7 +168,7 @@ export default function ScriptModuleVisualization({ item }) {
                 display: "inline-flex", alignItems: "center", gap: 5,
                 fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)",
               }}>
-                <Icon icon="mdi:xml" style={{ fontSize: 11, color: "var(--text-muted)" }} />
+                <Icon aria-hidden="true" icon="mdi:xml" style={{ fontSize: 11, color: "var(--text-muted)" }} />
                 {x}
               </span>
             ))}

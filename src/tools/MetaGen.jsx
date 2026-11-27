@@ -370,7 +370,7 @@ function TreeExplorer({
 
           {/* Category icon */}
           {isCatRoot && (
-            <Icon
+            <Icon aria-hidden="true"
               icon="ph:cube"
               width={isMobile ? 10 : 12}
               style={{ color: `hsl(${hue}, 70%, 55%)`, flexShrink: 0 }}
@@ -436,7 +436,7 @@ function TreeExplorer({
               }}
               title={selected ? t("tools_metagen_already_added") : t("tools_metagen_add_to_template")}
             >
-              {selected ? <Icon icon="ph:check" width={10} /> : "+"}
+              {selected ? <Icon aria-hidden="true" icon="ph:check" width={10} /> : "+"}
             </span>
           )}
         </div>
@@ -472,7 +472,7 @@ function TreeExplorer({
         gap: 6,
         flexShrink: 0,
       }}>
-        <Icon icon="ph:tree-structure" width={12} style={{ color: "var(--accent)" }} />
+        <Icon aria-hidden="true" icon="ph:tree-structure" width={12} style={{ color: "var(--accent)" }} />
           <span>{t("tools_metagen_tree_title")}</span>
           <span style={{ flex: 1 }} />
           <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)" }}>
@@ -504,7 +504,7 @@ function FieldConfigRow({ field, onUpdate, onRemove, onToggle, isMobile }) {
     <div style={{ border: "1px solid var(--border-subtle)", background: field.enabled ? "var(--bg-surface)" : "var(--bg-base)", opacity: field.enabled ? 1 : 0.6, transition: "all var(--dur-fast) var(--ease-smooth)" }}>
       <div onClick={() => setExpanded(!expanded)} style={{ display: "flex", alignItems: "center", gap: isMobile ? 3 : 5, padding: isMobile ? "3px 5px" : "4px 7px", fontFamily: "var(--font-mono)", fontSize: "var(--font-xs)", cursor: "pointer" }}>
         <span onClick={(e) => { e.stopPropagation(); onToggle(field.id); }} style={{ cursor: "pointer", color: field.enabled ? "var(--success)" : "var(--text-dim)", flexShrink: 0 }}>
-          <Icon icon={field.enabled ? "ph:check-circle" : "ph:circle"} width={isMobile ? 12 : 14} />
+          <Icon aria-hidden="true" icon={field.enabled ? "ph:check-circle" : "ph:circle"} width={isMobile ? 12 : 14} />
         </span>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)", flexShrink: 0, transform: expanded ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.15s ease" }}>&#9654;</span>
         <input value={field.label} onChange={(e) => hfc("label", e.target.value)} onClick={(e) => e.stopPropagation()}
@@ -515,7 +515,7 @@ function FieldConfigRow({ field, onUpdate, onRemove, onToggle, isMobile }) {
         {!isMobile && <span style={{ fontSize: "var(--font-xxs)", color: "var(--text-muted)", flexShrink: 0, maxWidth: 50, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{field.sampleVal != null ? fmtVal(field.sampleVal, field.type, field.precision, translate) : "\u2014"}</span>}
         <span onClick={(e) => { e.stopPropagation(); onRemove(field.id); }} style={{ cursor: "pointer", color: "var(--text-dim)", flexShrink: 0, padding: "0 2px" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = "var(--danger)"; }} onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-dim)"; }}>
-          <Icon icon="ph:x" width={isMobile ? 10 : 12} />
+          <Icon aria-hidden="true" icon="ph:x" width={isMobile ? 10 : 12} />
         </span>
       </div>
       {expanded && (
@@ -609,7 +609,7 @@ function TemplateEditor({
         gap: 6,
         flexShrink: 0,
       }}>
-        <Icon icon="ph:sliders" width={12} style={{ color: "var(--accent)" }} />
+        <Icon aria-hidden="true" icon="ph:sliders" width={12} style={{ color: "var(--accent)" }} />
         <span>{uiT("tools_metagen_composer_title")}</span>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)" }}>
           {uiT("tools_metagen_fields_count", template.fields.length)}
@@ -633,7 +633,7 @@ function TemplateEditor({
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--danger)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-dim)"; }}
           >
-            <Icon icon="ph:trash" width={10} />
+            <Icon aria-hidden="true" icon="ph:trash" width={10} />
           </span>
         )}
       </div>
@@ -671,11 +671,11 @@ function TemplateEditor({
                 gap: 3,
               }}
             >
-              <Icon icon="ph:cube" width={8} />
+              <Icon aria-hidden="true" icon="ph:cube" width={8} />
               {uiT(cat)}
               {active && (
                 <span style={{ fontSize: "var(--font-xxs)" }}>
-                  <Icon icon="ph:check" width={8} />
+                  <Icon aria-hidden="true" icon="ph:check" width={8} />
                 </span>
               )}
             </span>
@@ -758,7 +758,7 @@ function TemplateEditor({
           gap: 8,
           flexShrink: 0,
         }}>
-          <Icon icon="ph:warning" width={14} />
+          <Icon aria-hidden="true" icon="ph:warning" width={14} />
           <span>{uiT("tools_metagen_dupe_warn")}</span>
           {dupes.map((d, i) => (
             <span key={i} style={{ background: "var(--tint-bad)", padding: "1px 6px", borderRadius: 2, fontWeight: 700 }}>
@@ -778,7 +778,7 @@ function TemplateEditor({
             fontFamily: "var(--font-mono)",
             fontSize: "var(--font-xs)",
           }}>
-            <Icon icon="ph:empty" width={20} style={{ opacity: 0.3, marginBottom: 6 }} />
+            <Icon aria-hidden="true" icon="ph:empty" width={20} style={{ opacity: 0.3, marginBottom: 6 }} />
             <div>{uiT("tools_metagen_no_fields_tip")}</div>
             <div style={{ marginTop: 4, fontSize: "var(--font-xxs)", opacity: 0.6 }}>
               {uiT("tools_metagen_browse_tree_hint")}
@@ -920,14 +920,14 @@ function LivePreview({ template, data, isMobile, onNavigate }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div style={{ padding: isMobile ? "6px 8px" : "8px 10px", borderBottom: "1px solid var(--border-subtle)", fontSize: "var(--font-xs)", color: "var(--text-muted)", fontFamily: "var(--font-mono)", letterSpacing: "0.08em", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-        <Icon icon="ph:eye" width={12} style={{ color: "var(--accent)" }} />
+        <Icon aria-hidden="true" icon="ph:eye" width={12} style={{ color: "var(--accent)" }} />
         <span>{t("tools_metagen_preview_title")}</span>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)" }}>{t("tools_metagen_entries_count", previewEntries.length)}</span>
       </div>
       <div style={{ flex: 1, overflow: "auto", padding: isMobile ? "2px 4px" : "4px 8px" }}>
         {previewEntries.length === 0 ? (
           <div style={{ padding: isMobile ? "24px 8px" : "32px 16px", textAlign: "center", color: "var(--text-dim)", fontFamily: "var(--font-mono)", fontSize: "var(--font-xs)" }}>
-            <Icon icon="ph:empty" width={20} style={{ opacity: 0.3 }} />
+            <Icon aria-hidden="true" icon="ph:empty" width={20} style={{ opacity: 0.3 }} />
             <div style={{ marginTop: 4 }}>{template.fields.length === 0 ? t("tools_metagen_add_fields_hint") : t("tools_metagen_no_entities")}</div>
           </div>
         ) : (
@@ -991,7 +991,7 @@ function CustomEntriesManager({ entries, onAdd, onRemove, onUpdate, isMobile }) 
         alignItems: "center",
         gap: 6,
       }}>
-        <Icon icon="ph:note-pencil" width={12} style={{ color: "var(--accent)" }} />
+        <Icon aria-hidden="true" icon="ph:note-pencil" width={12} style={{ color: "var(--accent)" }} />
         <span>{t("tools_metagen_custom_title")}</span>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)" }}>
           {t("tools_metagen_entries_count", entries.length)}
@@ -1041,7 +1041,7 @@ function CustomEntriesManager({ entries, onAdd, onRemove, onUpdate, isMobile }) 
             outline: "none",
           }}
         />
-        <button
+        <button type="button"
           onClick={handleAdd}
           disabled={!newKey.trim()}
           style={{
@@ -1055,7 +1055,7 @@ function CustomEntriesManager({ entries, onAdd, onRemove, onUpdate, isMobile }) 
             flexShrink: 0,
           }}
         >
-          <Icon icon="ph:plus" width={10} />
+          <Icon aria-hidden="true" icon="ph:plus" width={10} />
         </button>
       </div>
 
@@ -1134,7 +1134,7 @@ function CustomEntriesManager({ entries, onAdd, onRemove, onUpdate, isMobile }) 
                 onMouseEnter={(e) => { e.currentTarget.style.color = "var(--danger)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-dim)"; }}
               >
-                <Icon icon="ph:x" width={10} />
+                <Icon aria-hidden="true" icon="ph:x" width={10} />
               </span>
             </div>
           ))}
@@ -1299,7 +1299,7 @@ function ExportPanel({ template, data, customEntries, isMobile, onExportConfig, 
           alignItems: "center",
           gap: 6,
         }}>
-          <Icon icon="ph:file-code" width={12} style={{ color: "var(--accent)" }} />
+          <Icon aria-hidden="true" icon="ph:file-code" width={12} style={{ color: "var(--accent)" }} />
           {t("tools_metagen_export_title")}
         </span>
 
@@ -1313,7 +1313,7 @@ function ExportPanel({ template, data, customEntries, isMobile, onExportConfig, 
 
         <span style={{ flex: 1 }} />
 
-        <button
+        <button type="button"
           onClick={copyXml}
           style={{
             background: "var(--bg-elevated)",
@@ -1331,11 +1331,11 @@ function ExportPanel({ template, data, customEntries, isMobile, onExportConfig, 
           onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--accent)"; }}
           onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; }}
         >
-          <Icon icon="ph:copy" width={12} />
+          <Icon aria-hidden="true" icon="ph:copy" width={12} />
           {copyMsg || (isMobile ? "" : t("tools_metagen_copy_xml"))}
         </button>
 
-        <button
+        <button type="button"
           id="metagen-download-btn"
           onClick={downloadXml}
           style={{
@@ -1352,24 +1352,24 @@ function ExportPanel({ template, data, customEntries, isMobile, onExportConfig, 
             fontWeight: 600,
           }}
         >
-          <Icon icon="ph:download-simple" width={12} />
+          <Icon aria-hidden="true" icon="ph:download-simple" width={12} />
           {isMobile ? "" : t("tools_metagen_download_xml")}
         </button>
 
         {/* Config import/export */}
         {onExportConfig && (
-          <button onClick={onExportConfig}
+          <button type="button" onClick={onExportConfig}
             style={{ background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border-subtle)", fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)", padding: "4px 8px", cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--accent)"; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; }}>
-            <Icon icon="ph:export" width={10} />
+            <Icon aria-hidden="true" icon="ph:export" width={10} />
             {isMobile ? "" : t("tools_metagen_export_cfg_label")}
           </button>
         )}
         {onImportConfig && (
-          <button onClick={() => document.getElementById("metagen-cfg-import")?.click()}
+          <button type="button" onClick={() => document.getElementById("metagen-cfg-import")?.click()}
             style={{ background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border-subtle)", fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)", padding: "4px 8px", cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--accent)"; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; }}>
-            <Icon icon="ph:import" width={10} />
+            <Icon aria-hidden="true" icon="ph:import" width={10} />
             {isMobile ? "" : t("tools_metagen_import_cfg_label")}
           </button>
         )}
@@ -1457,7 +1457,7 @@ function VizImportSection({ entityTypes, selectedPaths, onAddPath, isMobile }) {
             }}>
               {"\u25B6"}
             </span>
-            <Icon icon="ph:cube" width={isMobile ? 9 : 11} style={{ flexShrink: 0, color: "var(--text-muted)", opacity: 0.6 }} />
+            <Icon aria-hidden="true" icon="ph:cube" width={isMobile ? 9 : 11} style={{ flexShrink: 0, color: "var(--text-muted)", opacity: 0.6 }} />
             <span style={{
               flex: 1,
               minWidth: 0,
@@ -1563,7 +1563,7 @@ function VizImportSection({ entityTypes, selectedPaths, onAddPath, isMobile }) {
             : t("tools_metagen_add_to_template")}
         >
           {alreadyAdded
-            ? <Icon icon="ph:check" width={isMobile ? 8 : 9} />
+            ? <Icon aria-hidden="true" icon="ph:check" width={isMobile ? 8 : 9} />
             : "+"}
         </span>
       </div>
@@ -1602,7 +1602,7 @@ function VizImportSection({ entityTypes, selectedPaths, onAddPath, isMobile }) {
         }}>
           &#9654;
         </span>
-        <Icon icon="ph:database" width={isMobile ? 10 : 12} style={{ flexShrink: 0 }} />
+        <Icon aria-hidden="true" icon="ph:database" width={isMobile ? 10 : 12} style={{ flexShrink: 0 }} />
         <span>{t("tools_metagen_viz_section")}</span>
         <span style={{ color: "var(--text-dim)", fontSize: isMobile ? "var(--font-xxs)" : "var(--font-xxs)" }}>
           {visualizationExportData.length}
@@ -1654,7 +1654,7 @@ function VizImportSection({ entityTypes, selectedPaths, onAddPath, isMobile }) {
                   }}>
                     {matchesType ? "\u25B6" : ""}
                   </span>
-                  <Icon icon={v.icon} width={isMobile ? 10 : 12} style={{ flexShrink: 0, color: "var(--accent)" }} />
+                  <Icon aria-hidden="true" icon={v.icon} width={isMobile ? 10 : 12} style={{ flexShrink: 0, color: "var(--accent)" }} />
                   <span style={{
                     flex: 1,
                     minWidth: 0,
@@ -2098,7 +2098,7 @@ export default function MetaGen() {
                 transition: "all var(--dur-fast) var(--ease-smooth)",
               }}
             >
-              <Icon icon={tab.icon} width={10} />
+              <Icon aria-hidden="true" icon={tab.icon} width={10} />
               {tab.label}
             </div>
           ))}

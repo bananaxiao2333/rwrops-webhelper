@@ -26,7 +26,7 @@ export default function CallVisualization({ item }) {
               fontFamily: "var(--font-text)", lineHeight: 1.5,
               background: "var(--bg-base)",
             }}>
-              <Icon icon="mdi:radio-handheld" style={{ fontSize: 12, marginRight: 6, color: "var(--text-dim)" }} />
+              <Icon aria-hidden="true" icon="mdi:radio-handheld" style={{ fontSize: 12, marginRight: 6, color: "var(--text-dim)" }} />
               "{translate(item.initiation_comment1)}"
             </div>
           )}
@@ -39,7 +39,7 @@ export default function CallVisualization({ item }) {
               fontFamily: "var(--font-text)", lineHeight: 1.5,
               background: "var(--bg-base)",
             }}>
-              <Icon icon="mdi:check-circle-outline" style={{ fontSize: 12, marginRight: 6, color: "var(--accent-dim)" }} />
+              <Icon aria-hidden="true" icon="mdi:check-circle-outline" style={{ fontSize: 12, marginRight: 6, color: "var(--accent-dim)" }} />
               "{translate(item.acknowledge_comment)}"
             </div>
           )}
@@ -52,7 +52,7 @@ export default function CallVisualization({ item }) {
               fontFamily: "var(--font-text)", lineHeight: 1.5,
               background: "var(--bg-base)",
             }}>
-              <Icon icon="mdi:rocket-launch" style={{ fontSize: 12, marginRight: 6, color: "var(--text-dim)" }} />
+              <Icon aria-hidden="true" icon="mdi:rocket-launch" style={{ fontSize: 12, marginRight: 6, color: "var(--text-dim)" }} />
               "{translate(item.launch_comment)}"
             </div>
           )}
@@ -67,7 +67,7 @@ export default function CallVisualization({ item }) {
               display: "inline-flex", alignItems: "center", gap: 4,
               letterSpacing: "0.06em",
             }}>
-              <Icon icon={dt === "vehicle" ? "mdi:truck" : "mdi:account-multiple"}
+              <Icon aria-hidden="true" icon={dt === "vehicle" ? "mdi:truck" : "mdi:account-multiple"}
                 style={{ fontSize: "var(--font-sm)" }} />
               {dt === "vehicle" ? t("vehicle_drop") : t("infantry_drop")}
             </span>
@@ -79,7 +79,7 @@ export default function CallVisualization({ item }) {
               display: "inline-flex", alignItems: "center", gap: 4,
               letterSpacing: "0.06em",
             }}>
-              <Icon icon="mdi:broadcast" style={{ fontSize: 11 }} />
+              <Icon aria-hidden="true" icon="mdi:broadcast" style={{ fontSize: 11 }} />
               {t("global_notify")}
             </span>
           ) : null}
@@ -93,7 +93,7 @@ export default function CallVisualization({ item }) {
             letterSpacing: "0.06em",
             display: "flex", alignItems: "center", gap: 5,
           }}>
-            <Icon icon="mdi:timeline-clock-outline" style={{ fontSize: 11 }} />
+            <Icon aria-hidden="true" icon="mdi:timeline-clock-outline" style={{ fontSize: 11 }} />
             {t("deployment_waves")}
           </div>
           {rounds.map((r, i) => {

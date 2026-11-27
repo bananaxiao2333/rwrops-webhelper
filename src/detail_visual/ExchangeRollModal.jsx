@@ -46,7 +46,7 @@ function PrizeResult({ entry, data, delay }) {
         {iconUrl ? (
           <img src={iconUrl} alt="" style={{ width: 24, height: 24, objectFit: "contain", imageRendering: "pixelated" }} />
         ) : (
-          <Icon icon="mdi:help-circle-outline" style={{ fontSize: 18, color: "var(--text-muted)" }} />
+          <Icon aria-hidden="true" icon="mdi:help-circle-outline" style={{ fontSize: 18, color: "var(--text-muted)" }} />
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -229,7 +229,7 @@ export default function ExchangeRollModal({ data, item, onClose }) {
           background: "var(--tint-warn)",
           display: "flex", alignItems: "center", gap: 10,
         }}>
-          <Icon icon="mdi:gift-open-outline" style={{ fontSize: 20, color: "var(--accent)" }} />
+          <Icon aria-hidden="true" icon="mdi:gift-open-outline" style={{ fontSize: 20, color: "var(--accent)" }} />
           <span style={{ fontSize: "var(--font-md)", fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.12em" }}>
             {t("exchange_title")} · {t("roll_draw")}
           </span>
@@ -300,7 +300,7 @@ export default function ExchangeRollModal({ data, item, onClose }) {
                 {pools.length} {t(pools.length > 1 ? "roll_pools" : "roll_pool")} · {totalPoolItems} {t("roll_items")}
               </div>
 
-              <button onClick={handleStart}
+              <button type="button" onClick={handleStart}
                 style={{
                   padding: "10px 32px", alignSelf: "center",
                   background: "transparent", border: "2px solid var(--accent)",
@@ -392,7 +392,7 @@ export default function ExchangeRollModal({ data, item, onClose }) {
 
                 {/* Buttons */}
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button onClick={() => { setPhase("setup"); setResults([]); }}
+                  <button type="button" onClick={() => { setPhase("setup"); setResults([]); }}
                     style={{
                       padding: "8px 20px", background: "transparent",
                       border: "1px solid var(--accent)", color: "var(--accent)",
@@ -404,7 +404,7 @@ export default function ExchangeRollModal({ data, item, onClose }) {
                     onMouseEnter={(e) => { e.currentTarget.style.background = "var(--accent)"; e.currentTarget.style.color = "var(--bg-deep)"; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--accent)"; }}
                   >{t("roll_again")}</button>
-                  <button onClick={handleClose}
+                  <button type="button" onClick={handleClose}
                     style={{
                       padding: "8px 20px", background: "transparent",
                       border: "1px solid var(--border-mid)", color: "var(--text-muted)",

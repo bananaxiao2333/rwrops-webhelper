@@ -2,33 +2,44 @@ import { useHashRoute, useRouteParams, navigateTo } from "./hashRouter.js";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PACKAGE_PARAM, withPackage } from "./dataSource.js";
 import { useI18n } from "./i18n.jsx";
-import { HomePage, extractAllKeywords } from "./routes.jsx";
+import { HomePage } from "./routes.jsx";
 import { sectionEnabled } from "./sections.js";
 import SEO from "./SEO.jsx";
-import ExchangeRollModal from "./detail_visual/ExchangeRollModal";
-import DocsPage, { DocsListPage } from "./DocsPage.jsx";
 import { getArticleSlugsSync, getAllArticleMetas } from "./docsLazy.js";
-import GlobalSearch from "./GlobalSearch.jsx";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState, useMemo, useRef } from "react";
 import { Icon } from "@iconify/react";
+import ErrorBoundary from "./ErrorBoundary.jsx";
+import { ShareProvider } from "./ShareContext.jsx";
+import { TOOLS } from "./tools/registry.js";
+import { tourSeen } from "./tourState.js";
+import { useDialogA11y } from "./useDialogA11y.js";
+import RouteA11y from "./RouteA11y.jsx";
+
+/* Route-level code splitting. Everything behind a route or an on-demand modal
+ * is lazy so the first screen only ships the shell. Detail pulls in the whole
+ * visualization pool (and previously three.js); ShareModal pulled in
+ * html2canvas; DocsPage pulls in the 1.9MB base64 image map. */
 const ToolsListPage = lazy(() => import("./tools/ToolsListPage.jsx"));
-import { TOOLS } from "./tools/ToolsListPage.jsx";
 const StallGenerator = lazy(() => import("./tools/StallGenerator.jsx"));
 const MetaGen = lazy(() => import("./tools/MetaGen.jsx"));
 const Showcase = lazy(() => import("./tools/Showcase.jsx"));
-import ErrorBoundary from "./ErrorBoundary.jsx";
-import { ShareProvider } from "./ShareContext.jsx";
-import ShareModal from "./ShareModal.jsx";
-import Tour, { tourSeen } from "./Tour.jsx";
+const ExchangeRollModal = lazy(() => import("./detail_visual/ExchangeRollModal"));
+const DocsPage = lazy(() => import("./DocsPage.jsx"));
+const DocsListPage = lazy(() => import("./DocsPage.jsx").then((m) => ({ default: m.DocsListPage })));
+const GlobalSearch = lazy(() => import("./GlobalSearch.jsx"));
+const ShareModal = lazy(() => import("./ShareModal.jsx"));
+const Tour = lazy(() => import("./Tour.jsx"));
+const List = lazy(() => import("./List.jsx"));
+const Detail = lazy(() => import("./Detail.jsx"));
 
 /* ── Language first-time picker modal ── */
-import List from "./List.jsx";
-import Detail from "./Detail.jsx";
-import { useEffect, useState, useMemo, useRef } from "react";
 import { useData } from "./DataContext.jsx";
 
 function LanguageModal({ languages, onSelect }) {
   const [show, setShow] = useState(true);
+  // Mandatory first-run choice: trap focus inside, but there is nothing to
+  // escape back to yet, so no Esc handler is supplied.
+  const dialogRef = useDialogA11y(show, null);
 
   const handlePick = (locale) => {
     setShow(false);
@@ -39,6 +50,8 @@ function LanguageModal({ languages, onSelect }) {
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Select language"
@@ -77,13 +90,11 @@ function LanguageModal({ languages, onSelect }) {
             Loading...
           </div>
         )}
-        <div role="listbox" aria-label="Available languages" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+        <div role="group" aria-label="Available languages" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
           {languages.map((l, i) => (
-            <button
+            <button type="button"
               key={l.locale}
               onClick={() => handlePick(l.locale)}
-              role="option"
-              aria-selected={false}
               style={{
                 padding: "8px 16px", cursor: "pointer", fontSize: "var(--font-base)",
                 color: "var(--text-primary)",
@@ -140,7 +151,7 @@ function useTheme() {
 }
 
 /* ── Persistent Status Bar (RXSEND-inspired header) ── */
-function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, onShareOpen, showShare, onNav, activeSection, onTourOpen }) {
+function StatusBar({ viewName, count, isMobile, onSidebarToggle, sidebarOpen, onSearchOpen, onShareOpen, showShare, onNav, activeSection, onTourOpen }) {
   const { t } = useI18n();
   const gap = isMobile ? 4 : 8;
   return (
@@ -154,10 +165,10 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
       {/* Hamburger + Logo + Brand */}
       <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 10, flexShrink: 0 }}>
         {isMobile && (
-          <button
+          <button type="button"
             onClick={onSidebarToggle}
             aria-label="Toggle navigation menu"
-            aria-expanded={false}
+            aria-expanded={!!sidebarOpen}
             style={{
               cursor: "pointer", fontSize: "var(--font-base)", lineHeight: 1,
               color: "var(--text-muted)", padding: "2px 4px",
@@ -186,8 +197,8 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
                 RWROPS
               </span>
               <span style={{
-                fontSize: 9, fontWeight: 400,
-                color: "var(--text-dim)",
+                fontSize: "var(--font-xxs)", fontWeight: 400,
+                color: "var(--text-muted)",
                 fontFamily: "var(--font-body)",
                 letterSpacing: "0.04em",
               }}>
@@ -205,7 +216,7 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
           marginLeft: 4,
         }}>
           {NAV_SECTIONS.filter(sec => sectionEnabled(sec.id)).map(section => (
-            <button
+            <button type="button"
               key={section.id}
               onClick={() => onNav(section.path)}
               className={`header-nav-btn${section.id === activeSection ? ' active' : ''}`}
@@ -221,7 +232,7 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
       <div style={{
         display: "flex", alignItems: "center",
         marginLeft: isMobile ? 4 : 10, gap: 4,
-        fontSize: "var(--font-xs)", color: "var(--text-muted)",
+        fontSize: "var(--font-sm)", color: "var(--text-muted)",
         fontFamily: "var(--font-mono)", flexShrink: 0,
         minWidth: 0, overflow: "hidden",
       }}>
@@ -235,7 +246,7 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
       <span style={{ flex: 1, minWidth: gap }} />
 
       {/* Search trigger */}
-      <button
+      <button type="button"
         onClick={onSearchOpen}
         aria-label="Open search"
         data-tour="search"
@@ -271,7 +282,7 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
 
       {/* Share button (params only) */}
       {showShare && (
-        <button
+        <button type="button"
           onClick={onShareOpen}
           aria-label="Open share menu"
           style={{
@@ -283,12 +294,12 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
             borderRadius: "var(--radius-sm)",
           }}
         >
-          <Icon icon="mdi:share-variant" style={{ fontSize: 11, color: "var(--accent)" }} />
+          <Icon aria-hidden="true" icon="mdi:share-variant" style={{ fontSize: 11, color: "var(--accent)" }} />
         </button>
       )}
 
       {/* Guided tour — replayable */}
-      <button
+      <button type="button"
         onClick={onTourOpen}
         aria-label={t("tour_label")}
         title={t("tour_label")}
@@ -302,7 +313,7 @@ function StatusBar({ viewName, count, isMobile, onSidebarToggle, onSearchOpen, o
           marginLeft: 4,
         }}
       >
-        <Icon icon="mdi:help-circle-outline" style={{ fontSize: 13, color: "var(--accent)" }} />
+        <Icon aria-hidden="true" icon="mdi:help-circle-outline" style={{ fontSize: 13, color: "var(--accent)" }} />
       </button>
 
       {/* Language switch */}
@@ -327,9 +338,9 @@ function PackageSelector({ isMobile }) {
 
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "stretch" }}>
-      <button
+      <button type="button"
         onClick={() => setOpen(!open)}
-        aria-haspopup="listbox"
+        aria-haspopup="true"
         aria-expanded={open}
         aria-label={t("nav_package")}
         data-tour="package"
@@ -353,7 +364,7 @@ function PackageSelector({ isMobile }) {
       </button>
       {open && (
         <div
-          role="listbox"
+          role="group"
           aria-label={t("nav_package")}
           style={{
             position: "absolute", top: "100%", right: 0, zIndex: 30,
@@ -362,12 +373,12 @@ function PackageSelector({ isMobile }) {
             minWidth: 230, maxHeight: 320, overflowY: "auto",
           }}
           onMouseLeave={() => setOpen(false)}
+          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
         >
           {packages.map((p) => (
-            <button
+            <button type="button"
               key={p.id}
-              role="option"
-              aria-selected={p.id === packageId}
+              aria-pressed={p.id === packageId}
               onClick={() => { selectPackage(p.id); setOpen(false); }}
               style={{
                 display: "block",
@@ -414,9 +425,9 @@ function LanguageSelector() {
 
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "stretch" }}>
-      <button
+      <button type="button"
         onClick={() => setOpen(!open)}
-        aria-haspopup="listbox"
+        aria-haspopup="true"
         aria-expanded={open}
         aria-label="Select language"
         style={{
@@ -434,7 +445,7 @@ function LanguageSelector() {
       </button>
       {open && (
         <div
-          role="listbox"
+          role="group"
           aria-label="Select language"
           style={{
             position: "absolute", top: "100%", right: 0, zIndex: 30,
@@ -443,12 +454,12 @@ function LanguageSelector() {
             minWidth: 80, maxHeight: 200, overflowY: "auto",
           }}
           onMouseLeave={() => setOpen(false)}
+          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
         >
           {languages.map(l => (
-            <button
+            <button type="button"
               key={l.locale}
-              role="option"
-              aria-selected={l.locale === lang}
+              aria-pressed={l.locale === lang}
               onClick={() => { setLang(l.locale); setOpen(false); }}
               style={{
                 display: "block",
@@ -489,14 +500,15 @@ function SidebarPanel({ sections, activeSection, activeType, activeDocSlug, tool
   const [filterOpen, setFilterOpen] = useState(false);
 
   const linkBase = {
-    display: "flex", alignItems: "center", gap: isMobile ? 2 : 6,
-    padding: isMobile ? "5px 6px" : "6px 10px",
-    color: "var(--text-muted)",
+    display: "flex", alignItems: "center", gap: isMobile ? 8 : 10,
+    padding: isMobile ? "9px 10px" : "10px 14px",
+    color: "var(--text-secondary)",
     borderLeft: "2px solid transparent",
     textDecoration: "none", cursor: "pointer",
-    fontSize: "var(--font-sm)", letterSpacing: "0.08em",
+    fontSize: "var(--font-sm)", letterSpacing: "0.02em",
+    transition: "color var(--dur-fast) ease, background-color var(--dur-fast) ease",
   };
-  const linkActive = { color: "var(--accent)", borderLeft: "2px solid var(--accent)", background: "var(--bg-surface)" };
+  const linkActive = { color: "var(--accent)", borderLeft: "2px solid var(--accent)", background: "var(--bg-surface)", fontWeight: 600 };
 
   return (
     <div style={{
@@ -540,17 +552,18 @@ function SidebarPanel({ sections, activeSection, activeType, activeDocSlug, tool
                         onClick={(e) => { e.preventDefault(); onNav?.(); navigateTo(child.path); }}
                         style={{
                           ...linkBase,
-                          paddingLeft: isMobile ? 20 : 24,
+                          paddingLeft: isMobile ? 22 : 30,
+                          paddingTop: 7, paddingBottom: 7,
                           ...(childActive ? linkActive : {}),
                           animation: `fade-in 0.2s var(--ease-smooth) ${ci * 0.03}s both`,
                         }}
                       >
-                        <span style={{ fontSize: "var(--font-xxs)", opacity: 0.5 }}>&#9656;</span>
+                        <span aria-hidden="true" style={{ fontSize: "var(--font-xs)", color: childActive ? "var(--accent)" : "var(--text-dim)" }}>&#8226;</span>
                         <span style={{ textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>
                           {section.dynamic === "articles" ? (articleMetas[child.id]?.title || child.id) : (t(child.labelKey) || translate(child.labelKey))}
                         </span>
                         {child.count != null && (
-                          <span style={{ marginLeft: "auto", color: "var(--text-muted)", flexShrink: 0, fontSize: "var(--font-xxs)" }}>
+                          <span style={{ marginLeft: "auto", color: "var(--text-muted)", flexShrink: 0, fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)" }}>
                             {child.count}
                           </span>
                         )}
@@ -567,7 +580,7 @@ function SidebarPanel({ sections, activeSection, activeType, activeDocSlug, tool
       {/* Filter — only for params section */}
       {activeSection === "params" && (
         <div style={{ position: "relative", borderTop: "1px solid var(--border-subtle)", flexShrink: 0 }}>
-          <button
+          <button type="button"
             onClick={() => setFilterOpen(!filterOpen)}
             aria-expanded={filterOpen}
             style={{
@@ -661,7 +674,7 @@ function CategoryTree({ sections, activeSection, activeType, activeDocSlug, tool
             <span style={{ fontSize: "var(--font-xs)", color: "var(--text-muted)", letterSpacing: "0.12em" }}>
               {t("omni")}
             </span>
-            <button onClick={onClose} aria-label="Close navigation menu" style={{
+            <button type="button" onClick={onClose} aria-label="Close navigation menu" style={{
               cursor: "pointer", padding: "2px 6px", color: "var(--text-muted)",
               fontSize: "var(--font-base)", background: "none", border: "none",
               fontFamily: "inherit",
@@ -825,9 +838,11 @@ export default function App() {
     getAllArticleMetas(lang).then(setArticleMetas);
   }, [lang]);
 
-  if (sectionEnabled("tools") && isTools && toolsSlug === "showcase") {
-    return <Suspense fallback={<div className="loading-spinner" style={{ margin: "40vh auto" }} />}><Showcase /></Suspense>;
-  }
+  // Showcase used to return early here, which skipped the SEO block, status
+  // bar and route focus management below. Render it through the normal layout
+  // instead so every route gets the same document title and keyboard context.
+  const isShowcase = sectionEnabled("tools") && isTools && toolsSlug === "showcase";
+  const viewName = isHome ? t("omni_parser") : isDocs ? t("nav_docs") : isTools ? t("nav_tools") : (itemKey ? itemKey.toUpperCase() : activeType ? t(activeType) : "");
 
   return (
     <ShareProvider>
@@ -876,10 +891,11 @@ export default function App() {
       })()}
       {/* Status Bar */}
       <StatusBar
-        viewName={isHome ? t("omni_parser") : isDocs ? t("nav_docs") : isTools ? t("nav_tools") : (itemKey ? itemKey.toUpperCase() : activeType ? t(activeType) : "")}
+        viewName={viewName}
         count={activeType && data?.[activeType] ? Object.keys(data[activeType]).length : undefined}
         isMobile={isMobile}
         onSidebarToggle={() => setSidebarOpen(!sidebarOpen)}
+        sidebarOpen={sidebarOpen}
         onSearchOpen={() => setGlobalSearchOpen(true)}
         showShare={isParams && itemKey !== null}
         onShareOpen={() => setShareOpen(true)}
@@ -954,16 +970,18 @@ export default function App() {
         ) : null}
 
         {/* Main Area */}
-        <main id="main-content" aria-label="Main content" style={{
+        <RouteA11y path={route.path} label={viewName} />
+        <main id="main-content" aria-label="Main content" tabIndex={-1} style={{
           flex: 1,
           overflow: "auto",
           background: "var(--bg-deep)",
         }}>
            <ErrorBoundary t={t} key={route.path}>
           <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
-          {isHome ? (
+          {isShowcase ? (
+            <Showcase />
+          ) : isHome ? (
             <HomePage
-              allKeywords={extractAllKeywords(data)}
               data={data}
               onTourOpen={() => setTourOpen(true)}
             />

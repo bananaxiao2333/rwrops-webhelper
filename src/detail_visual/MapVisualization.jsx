@@ -240,7 +240,7 @@ function StackedMapView({ mapEntry }) {
               alignSelf: "center",
             }}
           >
-            <Icon icon="mdi:image-off-outline" style={{ fontSize: 11 }} />
+            <Icon aria-hidden="true" icon="mdi:image-off-outline" style={{ fontSize: 11 }} />
             {label}
           </span>
         ))}
@@ -251,7 +251,7 @@ function StackedMapView({ mapEntry }) {
           alignSelf: "center",
           display: "flex", alignItems: "center", gap: 4,
         }}>
-          <Icon icon="mdi:layers" style={{ fontSize: 12 }} />
+          <Icon aria-hidden="true" icon="mdi:layers" style={{ fontSize: 12 }} />
           {t("overlay")}
         </span>
       </div>
@@ -300,11 +300,11 @@ export default function MapVisualization({ item }) {
   const hasStacked = baseMapUrl || heightUrl || maskUrl;
   const hasFrame = !!frame.url;
   const categories = [
-    { key: "vehicles", label: t("vehicles"), icon: <Icon icon="mdi:truck" style={{ fontSize: "var(--font-base)" }} />, items: item.vehicles },
-    { key: "weapons", label: t("weapons"), icon: <Icon icon="mdi:sword-cross" style={{ fontSize: "var(--font-base)" }} />, items: item.weapons },
-    { key: "projectiles", label: t("projectiles_label"), icon: <Icon icon="mdi:missile" style={{ fontSize: "var(--font-base)" }} />, items: item.projectiles },
-    { key: "calls", label: t("calls_label"), icon: <Icon icon="mdi:radio-tower" style={{ fontSize: "var(--font-base)" }} />, items: item.calls },
-    { key: "carry_items", label: t("carry_items"), icon: <Icon icon="mdi:package-variant-closed" style={{ fontSize: "var(--font-base)" }} />, items: item.carry_items },
+    { key: "vehicles", label: t("vehicles"), icon: <Icon aria-hidden="true" icon="mdi:truck" style={{ fontSize: "var(--font-base)" }} />, items: item.vehicles },
+    { key: "weapons", label: t("weapons"), icon: <Icon aria-hidden="true" icon="mdi:sword-cross" style={{ fontSize: "var(--font-base)" }} />, items: item.weapons },
+    { key: "projectiles", label: t("projectiles_label"), icon: <Icon aria-hidden="true" icon="mdi:missile" style={{ fontSize: "var(--font-base)" }} />, items: item.projectiles },
+    { key: "calls", label: t("calls_label"), icon: <Icon aria-hidden="true" icon="mdi:radio-tower" style={{ fontSize: "var(--font-base)" }} />, items: item.calls },
+    { key: "carry_items", label: t("carry_items"), icon: <Icon aria-hidden="true" icon="mdi:package-variant-closed" style={{ fontSize: "var(--font-base)" }} />, items: item.carry_items },
   ];
 
   return (
@@ -331,7 +331,7 @@ export default function MapVisualization({ item }) {
             <span style={{ fontSize: 10, color: splitOpen ? "var(--accent)" : "var(--text-dim)", transition: "transform 0.15s ease", transform: splitOpen ? "rotate(90deg)" : "rotate(0deg)" }}>
               ▶
             </span>
-            <Icon icon="mdi:image-frame" style={{ fontSize: "var(--font-sm)" }} />
+            <Icon aria-hidden="true" icon="mdi:image-frame" style={{ fontSize: "var(--font-sm)" }} />
             <span>{t("frame")}</span>
           </div>
           {splitOpen && (

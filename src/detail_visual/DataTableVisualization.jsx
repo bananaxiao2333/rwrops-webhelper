@@ -40,7 +40,7 @@ function RefChip({ refKey, cls, data }) {
         display: "inline-flex", alignItems: "center", gap: 5,
         fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)",
       }} title={refKey}>
-        <Icon icon={fallback} style={{ fontSize: 12, color: "var(--text-dim)" }} />
+        <Icon aria-hidden="true" icon={fallback} style={{ fontSize: 12, color: "var(--text-dim)" }} />
         {refKey}
       </span>
     );
@@ -57,7 +57,7 @@ function RefChip({ refKey, cls, data }) {
       {iconUrl ? (
         <img src={iconUrl} alt="" style={{ width: 16, height: 16, objectFit: "contain", imageRendering: "pixelated" }} />
       ) : (
-        <Icon icon={fallback} style={{ fontSize: 12, color: "var(--text-muted)" }} />
+        <Icon aria-hidden="true" icon={fallback} style={{ fontSize: 12, color: "var(--text-muted)" }} />
       )}
       {name}
     </a>
@@ -106,7 +106,7 @@ export default function DataTableVisualization({ item }) {
           marginTop: 8, fontSize: "var(--font-xs)", color: "var(--text-muted)",
           display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
         }}>
-          <Icon icon="mdi:variable" style={{ fontSize: 13 }} />
+          <Icon aria-hidden="true" icon="mdi:variable" style={{ fontSize: 13 }} />
           <code style={{ fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>{declaration}</code>
           {item.function && <span style={{ color: "var(--text-dim)" }}>· {item.function}()</span>}
         </div>

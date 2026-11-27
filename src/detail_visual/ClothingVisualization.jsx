@@ -135,7 +135,7 @@ function ProtectionBar({ full, wear, none, t }) {
           background: "var(--tint-ok)",
           border: "1px solid var(--tint-ok)",
         }}>
-          <Icon icon="mdi:shield-check" style={{ fontSize: 13, color: "var(--success)", flexShrink: 0 }} />
+          <Icon aria-hidden="true" icon="mdi:shield-check" style={{ fontSize: 13, color: "var(--success)", flexShrink: 0 }} />
           <span style={{
             fontSize: "var(--font-xxs)", fontWeight: 800,
             color: "var(--success)", textTransform: "uppercase",
@@ -154,7 +154,7 @@ function ProtectionBar({ full, wear, none, t }) {
               }}
                 title={`${classLabel(m.class, t)}\n${t("mod_input")}: ${m.input}  ${t("mod_output")}: ${m.output}`}
               >
-                <Icon icon={CLASS_ICONS[m.class] || "mdi:shield"} style={{ fontSize: 9 }} />
+                <Icon aria-hidden="true" icon={CLASS_ICONS[m.class] || "mdi:shield"} style={{ fontSize: 9 }} />
                 {classLabel(m.class, t)}
               </span>
             ))}
@@ -170,7 +170,7 @@ function ProtectionBar({ full, wear, none, t }) {
           background: "var(--tint-warn)",
           border: "1px solid var(--tint-warn)",
         }}>
-          <Icon icon="mdi:shield-half" style={{ fontSize: 13, color: "var(--amber)", flexShrink: 0 }} />
+          <Icon aria-hidden="true" icon="mdi:shield-half" style={{ fontSize: 13, color: "var(--amber)", flexShrink: 0 }} />
           <span style={{
             fontSize: "var(--font-xxs)", fontWeight: 800,
             color: "var(--amber)", textTransform: "uppercase",
@@ -189,7 +189,7 @@ function ProtectionBar({ full, wear, none, t }) {
               }}
                 title={`${classLabel(m.class, t)}\n${t("mod_input")}: ${m.input}  ${t("mod_output")}: ${m.output}`}
               >
-                <Icon icon={CLASS_ICONS[m.class] || "mdi:shield"} style={{ fontSize: 9 }} />
+                <Icon aria-hidden="true" icon={CLASS_ICONS[m.class] || "mdi:shield"} style={{ fontSize: 9 }} />
                 {classLabel(m.class, t)}
               </span>
             ))}
@@ -205,7 +205,7 @@ function ProtectionBar({ full, wear, none, t }) {
           background: "var(--tint-bad)",
           border: "1px solid var(--tint-bad)",
         }}>
-          <Icon icon="mdi:shield-off" style={{ fontSize: 13, color: "var(--danger)", flexShrink: 0 }} />
+          <Icon aria-hidden="true" icon="mdi:shield-off" style={{ fontSize: 13, color: "var(--danger)", flexShrink: 0 }} />
           <span style={{
             fontSize: "var(--font-xxs)", fontWeight: 800,
             color: "var(--danger)", textTransform: "uppercase",
@@ -224,7 +224,7 @@ function ProtectionBar({ full, wear, none, t }) {
               }}
                 title={`${classLabel(cls, t)}\n${t("mod_no_entry")}`}
               >
-                <Icon icon={CLASS_ICONS[cls] || "mdi:shield-off"} style={{ fontSize: 9 }} />
+                <Icon aria-hidden="true" icon={CLASS_ICONS[cls] || "mdi:shield-off"} style={{ fontSize: 9 }} />
                 {classLabel(cls, t)}
               </span>
             ))}
@@ -276,17 +276,17 @@ function StateRow({ entry, index, isCurrent, isFirst, isLast, routes, t, transla
         <span className="chain-badges">
           {full.length > 0 && (
             <span className="chain-badge" data-kind="full">
-              <Icon icon="mdi:shield-check" />{full.length}
+              <Icon aria-hidden="true" icon="mdi:shield-check" />{full.length}
             </span>
           )}
           {wear.length > 0 && (
             <span className="chain-badge" data-kind="wear">
-              <Icon icon="mdi:shield-half" />{wear.length}
+              <Icon aria-hidden="true" icon="mdi:shield-half" />{wear.length}
             </span>
           )}
           {none.length > 0 && (
             <span className="chain-badge" data-kind="none">
-              <Icon icon="mdi:shield-off" />{none.length}
+              <Icon aria-hidden="true" icon="mdi:shield-off" />{none.length}
             </span>
           )}
         </span>
@@ -294,7 +294,7 @@ function StateRow({ entry, index, isCurrent, isFirst, isLast, routes, t, transla
         <span className="chain-common" data-empty={commonness == null || undefined}>
           {commonness == null ? "—" : `${Math.round(commonness * 100)}%`}
         </span>
-        <Icon icon="mdi:chevron-down" className="chain-chev" data-open={open || undefined} />
+        <Icon aria-hidden="true" icon="mdi:chevron-down" className="chain-chev" data-open={open || undefined} />
       </button>
 
       {open && (
@@ -303,7 +303,7 @@ function StateRow({ entry, index, isCurrent, isFirst, isLast, routes, t, transla
           <ProtectionBar full={full} wear={wear} none={none} t={t} />
           {entry.next && (
             <div className="chain-note">
-              <Icon icon="mdi:swap-vertical" style={{ fontSize: 10 }} />
+              <Icon aria-hidden="true" icon="mdi:swap-vertical" style={{ fontSize: 10 }} />
               <span className="chain-note-key">{t("consumes")}</span>
               <span style={{ color: "var(--text-dim)" }}>→</span>
               <span className="chain-note-key">{entry.next}</span>
@@ -311,7 +311,7 @@ function StateRow({ entry, index, isCurrent, isFirst, isLast, routes, t, transla
           )}
           {routes?.length > 0 && (
             <div className="chain-note">
-              <Icon icon="mdi:source-branch" style={{ fontSize: 10 }} />
+              <Icon aria-hidden="true" icon="mdi:source-branch" style={{ fontSize: 10 }} />
               <span>{t("chain_routes")}</span>
               {routes.map(r => <span key={r} className="chain-note-key">{r}</span>)}
             </div>
@@ -430,7 +430,7 @@ export default function ClothingVisualization({ item }) {
     <div className="chain-panel">
       <div className="chain-header">
         <div className="chain-title">
-          <Icon icon="mdi:swap-vertical-bold" style={{ fontSize: "var(--font-md)" }} />
+          <Icon aria-hidden="true" icon="mdi:swap-vertical-bold" style={{ fontSize: "var(--font-md)" }} />
           {t("degradation_chain")}
         </div>
         <div className="chain-meta">
@@ -467,7 +467,7 @@ export default function ClothingVisualization({ item }) {
           <li className="chain-item chain-tail" style={{ animationDelay: "320ms" }}>
             <span className="chain-dot" data-tail={primary.tail.kind} />
             <div className="chain-tail-body">
-              <Icon
+              <Icon aria-hidden="true"
                 icon={primary.tail.kind === "loop" ? "mdi:restart" : "mdi:help-circle-outline"}
                 style={{ fontSize: 12 }}
               />
@@ -482,7 +482,7 @@ export default function ClothingVisualization({ item }) {
 
       {otherRoots.length > 0 && (
         <div className="chain-footnote">
-          <Icon icon="mdi:source-branch" style={{ fontSize: 10 }} />
+          <Icon aria-hidden="true" icon="mdi:source-branch" style={{ fontSize: 10 }} />
           {t("chain_also_from")}
           {otherRoots.map(r => <span key={r} className="chain-note-key">{r}</span>)}
         </div>

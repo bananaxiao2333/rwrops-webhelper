@@ -1,25 +1,31 @@
-import StanceVisualization from "./StanceVisualization";
-import VehicleVisualization from "./VehicleVisualization";
-import EventVisualization from "./EventVisualization";
-import GunPerformanceVisualization from "./GunPerformanceVisualization";
-import ProjectileVisualization from "./ProjectileVisualization";
-import CallVisualization from "./CallVisualization";
-import AchievementVisualization from "./AchievementVisualization";
-import FactionVisualization from "./FactionVisualization";
-import MapVisualization from "./MapVisualization";
-import RankVisualization from "./RankVisualization";
-import ExchangeVisualization from "./ExchangeVisualization";
-import ClothingVisualization from "./ClothingVisualization";
-import CommandVisualization from "./CommandVisualization";
-import ModifiersVisualization from "./ModifiersVisualization";
-import SupplyVisualization from "./SupplyVisualization";
-import AcquisitionVisualization from "./AcquisitionVisualization";
-import VehicleArmamentVisualization from "./VehicleArmamentVisualization";
-import VehicleEventsVisualization from "./VehicleEventsVisualization";
-import RewardPoolVisualization from "./RewardPoolVisualization";
-import ScriptModuleVisualization from "./ScriptModuleVisualization";
-import DataTableVisualization from "./DataTableVisualization";
+import { lazy, Suspense } from "react";
 import VisualizationErrorBoundary from "./ErrorBoundary";
+
+/* Lazy visualizations. The registry below is imported by Tour.jsx and Detail.jsx
+ * for its metadata (name / shouldRender / tour), so keeping the components
+ * lazy means three.js (VehicleVisualization) and the other charts are never
+ * fetched until a record that actually renders them is opened. */
+const StanceVisualization = lazy(() => import("./StanceVisualization"));
+const VehicleVisualization = lazy(() => import("./VehicleVisualization"));
+const EventVisualization = lazy(() => import("./EventVisualization"));
+const GunPerformanceVisualization = lazy(() => import("./GunPerformanceVisualization"));
+const ProjectileVisualization = lazy(() => import("./ProjectileVisualization"));
+const CallVisualization = lazy(() => import("./CallVisualization"));
+const AchievementVisualization = lazy(() => import("./AchievementVisualization"));
+const FactionVisualization = lazy(() => import("./FactionVisualization"));
+const MapVisualization = lazy(() => import("./MapVisualization"));
+const RankVisualization = lazy(() => import("./RankVisualization"));
+const ExchangeVisualization = lazy(() => import("./ExchangeVisualization"));
+const ClothingVisualization = lazy(() => import("./ClothingVisualization"));
+const CommandVisualization = lazy(() => import("./CommandVisualization"));
+const ModifiersVisualization = lazy(() => import("./ModifiersVisualization"));
+const SupplyVisualization = lazy(() => import("./SupplyVisualization"));
+const AcquisitionVisualization = lazy(() => import("./AcquisitionVisualization"));
+const VehicleArmamentVisualization = lazy(() => import("./VehicleArmamentVisualization"));
+const VehicleEventsVisualization = lazy(() => import("./VehicleEventsVisualization"));
+const RewardPoolVisualization = lazy(() => import("./RewardPoolVisualization"));
+const ScriptModuleVisualization = lazy(() => import("./ScriptModuleVisualization"));
+const DataTableVisualization = lazy(() => import("./DataTableVisualization"));
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -168,7 +174,9 @@ export default function VisualizationComponentPool({ item, onDataNavigate, onOpe
             animation: `fade-in 0.3s var(--ease-out) ${0.06 * idx}s both`,
           }}>
             <VisualizationErrorBoundary>
-              <Comp item={item} onDataNavigate={onDataNavigate} onOpenRoll={onOpenRoll} />
+              <Suspense fallback={<div className="loading-spinner" style={{ margin: "24px auto" }} aria-label="Loading visualization" />}>
+                <Comp item={item} onDataNavigate={onDataNavigate} onOpenRoll={onOpenRoll} />
+              </Suspense>
             </VisualizationErrorBoundary>
           </div>
         );

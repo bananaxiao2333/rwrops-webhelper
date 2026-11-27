@@ -54,7 +54,7 @@ function ItemLink({ cls, itemKey, data, translate }) {
       {iconUrl ? (
         <img src={iconUrl} alt="" style={{ width: 18, height: 18, objectFit: "contain", imageRendering: "pixelated" }} />
       ) : (
-        <Icon icon={fallback} style={{ fontSize: 14, color: "var(--text-muted)" }} />
+        <Icon aria-hidden="true" icon={fallback} style={{ fontSize: 14, color: "var(--text-muted)" }} />
       )}
       <span style={{ maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
     </a>
@@ -111,7 +111,7 @@ export default function AcquisitionVisualization({ item }) {
                         <ItemLink key={ii} cls={inp.class} itemKey={inp.key} data={data} translate={translate} />
                       ))}
                     </span>
-                    <Icon icon="mdi:arrow-right-thin" style={{ fontSize: 14, color: "var(--border-heavy)" }} />
+                    <Icon aria-hidden="true" icon="mdi:arrow-right-thin" style={{ fontSize: 14, color: "var(--border-heavy)" }} />
                     <Chance chance={chance} t={t} />
                   </dd>
                 </div>
@@ -137,7 +137,7 @@ export default function AcquisitionVisualization({ item }) {
                       title={group}
                       style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--font-mono)" }}
                     >
-                      <Icon icon="mdi:dice-multiple" style={{ fontSize: 11, color: "var(--accent)" }} />
+                      <Icon aria-hidden="true" icon="mdi:dice-multiple" style={{ fontSize: 11, color: "var(--accent)" }} />
                       {group}
                     </a>
                   </dt>
@@ -172,7 +172,7 @@ export default function AcquisitionVisualization({ item }) {
                 title={c.key}
                 style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
               >
-                <Icon icon="mdi:terminal" style={{ fontSize: 12, color: "var(--accent)" }} />
+                <Icon aria-hidden="true" icon="mdi:terminal" style={{ fontSize: 12, color: "var(--accent)" }} />
                 /{c.command}
                 {c.types.length > 0 && (
                   <span style={{ color: "var(--text-dim)", fontSize: "var(--font-xxs)" }}>· {c.types.join("/")}</span>

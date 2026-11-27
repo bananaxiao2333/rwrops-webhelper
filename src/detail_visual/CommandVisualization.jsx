@@ -81,7 +81,7 @@ function ActionRow({ action, index, data }) {
           display: "inline-flex", alignItems: "center", gap: 3,
           flexShrink: 0,
         }}>
-          <Icon icon={ACTION_ICON[action.type] || "mdi:plus-circle-outline"} style={{ fontSize: 10 }} />
+          <Icon aria-hidden="true" icon={ACTION_ICON[action.type] || "mdi:plus-circle-outline"} style={{ fontSize: 10 }} />
           {action.type}
         </span>
 
@@ -94,7 +94,7 @@ function ActionRow({ action, index, data }) {
           {iconUrl ? (
             <img src={iconUrl} alt="" style={{ width: 18, height: 18, objectFit: "contain", imageRendering: "pixelated" }} />
           ) : (
-            <Icon icon={fallbackIcon} style={{ fontSize: 14, color: "var(--text-muted)" }} />
+            <Icon aria-hidden="true" icon={fallbackIcon} style={{ fontSize: 14, color: "var(--text-muted)" }} />
           )}
         </div>
 
@@ -155,7 +155,7 @@ function ActionRow({ action, index, data }) {
         textTransform: "uppercase", flexShrink: 0,
         display: "inline-flex", alignItems: "center", gap: 3,
       }}>
-        <Icon icon={ACTION_ICON[action.type] || "mdi:code-tags"} style={{ fontSize: 10 }} />
+        <Icon aria-hidden="true" icon={ACTION_ICON[action.type] || "mdi:code-tags"} style={{ fontSize: 10 }} />
         {action.type}
       </span>
 
@@ -235,10 +235,10 @@ export default function CommandVisualization({ item }) {
             color: permColor.text,
             textTransform: "uppercase", letterSpacing: "0.08em",
           }}>
-            <Icon icon={PERM_ICON[item.permission] || "mdi:shield-key"} style={{ fontSize: 10, marginRight: 3 }} />
+            <Icon aria-hidden="true" icon={PERM_ICON[item.permission] || "mdi:shield-key"} style={{ fontSize: 10, marginRight: 3 }} />
             {permLabel}
           </span>
-          <button
+          <button type="button"
             onClick={copyCommand}
             aria-label={t("share_copy")}
             title={t("share_copy")}
@@ -253,7 +253,7 @@ export default function CommandVisualization({ item }) {
               display: "inline-flex", alignItems: "center", gap: 4,
             }}
           >
-            <Icon icon={copied ? "mdi:check" : "mdi:content-copy"} style={{ fontSize: 11 }} />
+            <Icon aria-hidden="true" icon={copied ? "mdi:check" : "mdi:content-copy"} style={{ fontSize: 11 }} />
             {copied ? t("share_copied") : t("share_copy")}
           </button>
         </>
@@ -265,7 +265,7 @@ export default function CommandVisualization({ item }) {
           fontSize: "var(--font-xs)", color: "var(--text-muted)",
           display: "flex", alignItems: "center", gap: 6,
         }}>
-          <Icon icon="mdi:lightning-bolt-outline" style={{ fontSize: 12 }} />
+          <Icon aria-hidden="true" icon="mdi:lightning-bolt-outline" style={{ fontSize: 12 }} />
           {item.effects}
         </div>
       )}
@@ -275,7 +275,7 @@ export default function CommandVisualization({ item }) {
           marginTop: 8, fontSize: "var(--font-xs)", color: "var(--text-muted)",
           display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
         }}>
-          <Icon icon="mdi:file-code-outline" style={{ fontSize: 12 }} />
+          <Icon aria-hidden="true" icon="mdi:file-code-outline" style={{ fontSize: 12 }} />
           {t("command_source")}
           {scriptKey ? (
             <a
@@ -298,7 +298,7 @@ export default function CommandVisualization({ item }) {
       {actions.length > 0 ? (
         <div>
           <div className="viz-block-title" style={{ marginTop: 12 }}>
-            <Icon icon="mdi:format-list-numbered" style={{ fontSize: 12, marginRight: 5, verticalAlign: "-1px" }} />
+            <Icon aria-hidden="true" icon="mdi:format-list-numbered" style={{ fontSize: 12, marginRight: 5, verticalAlign: "-1px" }} />
             {t("actions_label", actions.length)}
           </div>
           {actions.map((action, i) => (

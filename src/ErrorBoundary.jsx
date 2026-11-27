@@ -47,7 +47,7 @@ export default class ErrorBoundary extends Component {
               {this.state.error.message || String(this.state.error)}
             </div>
           )}
-          <button
+          <button type="button"
             onClick={() => this.setState({ hasError: false, error: null })}
             style={{
               marginTop: 8, padding: "8px 18px",

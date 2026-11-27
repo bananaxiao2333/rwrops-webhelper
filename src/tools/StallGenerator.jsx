@@ -290,7 +290,7 @@ export default function StallGenerator() {
         {/* Row 1: Search bar */}
         <div ref={searchRef} style={{ position: "relative" }}>
           <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--border-mid)", background: "var(--bg-base)", padding: M ? "3px 10px" : "3px 8px", minHeight: inputH }}>
-            <Icon icon="ph:magnifying-glass" width={M ? 16 : 14} height={M ? 16 : 14} style={{ color: "var(--text-dim)", flexShrink: 0 }} />
+            <Icon aria-hidden="true" icon="ph:magnifying-glass" width={M ? 16 : 14} height={M ? 16 : 14} style={{ color: "var(--text-dim)", flexShrink: 0 }} />
             <input value={query} onChange={e => { setQuery(e.target.value); setSelectedIdx(-1); setShowDropdown(true); }}
               onFocus={() => { if (query.trim()) setShowDropdown(true); }} onKeyDown={handleKeyDown}
               placeholder={t("tools_stall_search_placeholder")}
@@ -466,8 +466,8 @@ export default function StallGenerator() {
             <div style={{ color: "var(--danger)", fontSize: "var(--font-lg)", fontWeight: 700, marginBottom: 8 }}>{t("tools_stall_reset_confirm")}</div>
             <div style={{ color: "var(--text-muted)", fontSize: "var(--font-sm)", marginBottom: 20 }}>{t("tools_stall_reset_warn")}</div>
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-              <button onClick={() => setConfirmReset(false)} style={{ padding: "8px 18px", background: "transparent", border: "1px solid var(--border-mid)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: "var(--font-sm)" }}>{t("tools_stall_cancel")}</button>
-              <button onClick={doReset} style={{ padding: "8px 18px", background: "var(--danger)", border: "none", color: "#fff", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: "var(--font-sm)", fontWeight: 700 }}>{t("tools_stall_reset")}</button>
+              <button type="button" onClick={() => setConfirmReset(false)} style={{ padding: "8px 18px", background: "transparent", border: "1px solid var(--border-mid)", color: "var(--text-muted)", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: "var(--font-sm)" }}>{t("tools_stall_cancel")}</button>
+              <button type="button" onClick={doReset} style={{ padding: "8px 18px", background: "var(--danger)", border: "none", color: "#fff", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: "var(--font-sm)", fontWeight: 700 }}>{t("tools_stall_reset")}</button>
             </div>
           </div>
         </div>
@@ -484,11 +484,11 @@ function TglDot({ on }) {
 /* ── Toolbar button ── */
 function ToolBtn({ icon, label, title, onClick, active, size, pad }) {
   return (
-    <button onClick={onClick} title={title || label}
+    <button type="button" onClick={onClick} title={title || label}
       style={{ display: "flex", alignItems: "center", gap: label ? 4 : 0, padding: pad, background: active ? "var(--bg-elevated)" : "var(--bg-surface)", border: `1px solid ${active ? "var(--accent)" : "var(--border-subtle)"}`, color: active ? "var(--accent)" : "var(--text-muted)", cursor: "pointer", fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap", minHeight: 28, transition: "all var(--dur-fast) ease" }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.color = "var(--accent)"; }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = active ? "var(--accent)" : "var(--border-subtle)"; e.currentTarget.style.color = active ? "var(--accent)" : "var(--text-muted)"; }}>
-      <Icon icon={icon} width={size} height={size} />
+      <Icon aria-hidden="true" icon={icon} width={size} height={size} />
       {label && <span>{label}</span>}
     </button>
   );
@@ -510,7 +510,7 @@ function AlignBtn({ label, val, onChange, M }) {
   return (
     <label onClick={() => onChange(next)} title={`${label}: ${val}`}
       style={{ display: "flex", alignItems: "center", gap: M ? 4 : 3, cursor: "pointer", userSelect: "none", color: "var(--text-muted)", fontSize: "var(--font-xxs)", padding: M ? "4px 6px" : "2px 4px", border: "1px solid var(--border-subtle)", minHeight: M ? 28 : undefined }}>
-      <Icon icon={ALIGN_ICONS[val] || ALIGN_ICONS.left} width={M ? 12 : 10} height={M ? 12 : 10} />
+      <Icon aria-hidden="true" icon={ALIGN_ICONS[val] || ALIGN_ICONS.left} width={M ? 12 : 10} height={M ? 12 : 10} />
       {label}
     </label>
   );
@@ -561,11 +561,11 @@ function EditModal({ si, onUpdate, onRemove, onRevert, onClose, t, isMobile }) {
           </Row>
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: M ? 18 : 16, justifyContent: "space-between" }}>
-          <button onClick={() => { onRemove(); onClose(); }}
+          <button type="button" onClick={() => { onRemove(); onClose(); }}
             style={{ padding: M ? "10px 16px" : "6px 14px", background: "transparent", border: "1px solid var(--danger)", color: "var(--danger)", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: M ? "var(--font-base)" : "var(--font-sm)", letterSpacing: "0.06em", minHeight: M ? 44 : undefined }}>
             {t("tools_stall_remove")}
           </button>
-          <button onClick={onClose}
+          <button type="button" onClick={onClose}
             style={{ padding: M ? "10px 16px" : "6px 14px", background: "var(--accent)", border: "none", color: "var(--bg-deep)", cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: M ? "var(--font-base)" : "var(--font-sm)", fontWeight: 700, letterSpacing: "0.06em", minHeight: M ? 44 : undefined }}>
             {t("tools_stall_done")}
           </button>

@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 import { useT } from "./i18n.jsx";
 import { useData } from "./DataContext.jsx";
 import { visualizationComponents } from "./detail_visual/VisualizationComponentPool";
+import { markTourSeen } from "./tourState.js";
 
 /**
  * A guided tour of the whole site.
@@ -20,8 +21,6 @@ import { visualizationComponents } from "./detail_visual/VisualizationComponentP
  * features two records — a weapon (performance/modifiers/supply/…) and an
  * exchangeable item (how-to-obtain) — and skips any step whose record is absent.
  */
-const STORAGE_KEY = "rwrops_tour_done";
-
 const FIXED_HEAD = [
   { key: "welcome", route: "/", target: null, place: "center", titleKey: "tour_welcome_title", bodyKey: "tour_welcome_body" },
   { key: "search", route: "/", target: '[data-tour="search"]', place: "bottom", titleKey: "tour_search_title", bodyKey: "tour_search_body" },
@@ -92,14 +91,6 @@ function buildSteps(data) {
 
   steps.push(...FIXED_TAIL);
   return steps;
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function tourSeen() {
-  try { return localStorage.getItem(STORAGE_KEY) === "1"; } catch { return false; }
-}
-function markSeen() {
-  try { localStorage.setItem(STORAGE_KEY, "1"); } catch { /* ignore */ }
 }
 
 const CARD_W = 400;
@@ -187,8 +178,8 @@ export default function Tour({ open, onClose, onNavigate }) {
   const isLast = safeStep === steps.length - 1;
   const next = () => (isLast ? finish() : goTo(safeStep + 1));
   const back = () => goTo(safeStep - 1);
-  const finish = () => { markSeen(); onClose(); };
-  const skip = () => { markSeen(); onClose(); };
+  const finish = () => { markTourSeen(); onClose(); };
+  const skip = () => { markTourSeen(); onClose(); };
 
   const cardW = Math.min(CARD_W, vp.w - 32);
   const cardStyle = {
@@ -231,13 +222,13 @@ export default function Tour({ open, onClose, onNavigate }) {
 
       <div style={cardStyle} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-          <Icon icon="mdi:compass-outline" style={{ fontSize: 16, color: "var(--accent)" }} />
+          <Icon aria-hidden="true" icon="mdi:compass-outline" style={{ fontSize: 16, color: "var(--accent)" }} />
           <span style={{ fontSize: "var(--font-base)", fontWeight: 700, color: "var(--text-primary)" }}>
             {t(current.titleKey)}
           </span>
-          <button onClick={skip} aria-label={t("tour_skip")}
+          <button type="button" onClick={skip} aria-label={t("tour_skip")}
             style={{ marginLeft: "auto", cursor: "pointer", background: "none", border: "none", color: "var(--text-muted)", display: "flex", padding: 2 }}>
-            <Icon icon="mdi:close" style={{ fontSize: 16 }} />
+            <Icon aria-hidden="true" icon="mdi:close" style={{ fontSize: 16 }} />
           </button>
         </div>
 
@@ -262,12 +253,12 @@ export default function Tour({ open, onClose, onNavigate }) {
             </span>
             <span style={{ flex: 1 }} />
             {safeStep > 0 && (
-              <button onClick={back}
+              <button type="button" onClick={back}
                 style={{ cursor: "pointer", padding: "6px 14px", background: "none", border: "1px solid var(--border-subtle)", color: "var(--text-secondary)", fontSize: "var(--font-xs)" }}>
                 {t("tour_back")}
               </button>
             )}
-            <button onClick={next}
+            <button type="button" onClick={next}
               style={{ cursor: "pointer", padding: "6px 16px", background: "var(--accent)", border: "1px solid var(--accent)", color: "var(--bg-deep)", fontSize: "var(--font-xs)", fontWeight: 700 }}>
               {isLast ? t("tour_done") : t("tour_next")}
             </button>

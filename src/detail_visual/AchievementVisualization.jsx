@@ -35,7 +35,7 @@ export default function AchievementVisualization({ item }) {
             animation: `fade-in 0.25s var(--ease-out) ${0.06 + ci * 0.04}s both`,
           }}>
             <div style={{ fontSize: "var(--font-xs)", color: "var(--accent)", textTransform: "uppercase", marginBottom: 3, display: "flex", alignItems: "center", gap: 4 }}>
-              <Icon icon={
+              <Icon aria-hidden="true" icon={
                 c.class === "vehicle_destroy" ? "mdi:truck" :
                 c.class === "kill" ? "mdi:crosshairs" :
                 c.class === "death" ? "mdi:skull" :
@@ -123,7 +123,7 @@ export default function AchievementVisualization({ item }) {
                   </div>
                   {steamId && (
                     <div style={{ fontSize: "var(--font-xxs)", color: "var(--text-dim)", marginTop: 1, fontFamily: "var(--font-mono)" }}>
-                      <Icon icon="mdi:steam" style={{ fontSize: 10, marginRight: 3 }} />
+                      <Icon aria-hidden="true" icon="mdi:steam" style={{ fontSize: 10, marginRight: 3 }} />
                       {steamId}
                     </div>
                   )}
@@ -154,7 +154,7 @@ export default function AchievementVisualization({ item }) {
           fontSize: "var(--font-xxs)", color: "var(--text-dim)",
           display: "flex", alignItems: "center", gap: 4,
         }}>
-          <Icon icon="mdi:chart-timeline-variant" style={{ fontSize: 10 }} />
+          <Icon aria-hidden="true" icon="mdi:chart-timeline-variant" style={{ fontSize: 10 }} />
           {t("alltime_stats")}: {item.include_in_alltime_stats ? t("yes") : t("no")}
         </div>
       )}

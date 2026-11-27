@@ -7,31 +7,7 @@ import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { useT } from "../i18n.jsx";
 
-/* ── Tool definitions (extensible) ── */
-// eslint-disable-next-line react-refresh/only-export-components
-export const TOOLS = [
-  {
-    id: "stall",
-    labelKey: "tools_stall",
-    descKey: "tools_stall_desc",
-    icon: "ph:storefront",
-    path: "/tools/stall",
-  },
-  {
-    id: "metagen",
-    labelKey: "tools_metagen",
-    descKey: "tools_metagen_desc",
-    icon: "ph:file-xml",
-    path: "/tools/metagen",
-  },
-  {
-    id: "showcase",
-    labelKey: "tools_showcase",
-    descKey: "tools_showcase_desc",
-    icon: "ph:cube-focus",
-    path: "/tools/showcase",
-  },
-];
+import { TOOLS } from "./registry.js";
 
 /* ── mobile detection hook ── */
 function useIsMobile(breakpoint = 768) {
@@ -84,7 +60,7 @@ export default function ToolsListPage() {
               border: "2px solid var(--accent)", borderRadius: "50%",
               color: "var(--accent)", flexShrink: 0,
             }}>
-              <Icon icon="ph:wrench" width={isMobile ? 18 : 24} height={isMobile ? 18 : 24} />
+              <Icon aria-hidden="true" icon="ph:wrench" width={isMobile ? 18 : 24} height={isMobile ? 18 : 24} />
             </span>
             <span>{t("nav_tools")}</span>
           </div>
@@ -140,7 +116,7 @@ export default function ToolsListPage() {
                 flexShrink: 0,
                 color: "var(--accent)", opacity: 0.7,
               }}>
-                <Icon icon={tool.icon} width={isMobile ? 28 : 36} height={isMobile ? 28 : 36} />
+                <Icon aria-hidden="true" icon={tool.icon} width={isMobile ? 28 : 36} height={isMobile ? 28 : 36} />
               </span>
 
               {/* Text */}
@@ -167,7 +143,7 @@ export default function ToolsListPage() {
                 color: "var(--accent)", flexShrink: 0,
                 opacity: 0.4, transition: "opacity var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth)",
               }} className="card-arrow">
-                <Icon icon="ph:arrow-up-right" width={isMobile ? 14 : 18} height={isMobile ? 14 : 18} />
+                <Icon aria-hidden="true" icon="ph:arrow-up-right" width={isMobile ? 14 : 18} height={isMobile ? 14 : 18} />
               </span>
             </a>
           ))}

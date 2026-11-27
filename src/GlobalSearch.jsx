@@ -174,7 +174,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
             }}
           />
           {query && (
-            <button onClick={() => { setQuery(""); inputRef.current?.focus(); }}
+            <button type="button" onClick={() => { setQuery(""); inputRef.current?.focus(); }}
               aria-label="Clear search"
               style={{
                 cursor: "pointer", color: "var(--text-muted)", fontSize: "var(--font-sm)",
@@ -183,7 +183,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
               &#10005;
             </button>
           )}
-          <button onClick={onClose}
+          <button type="button" onClick={onClose}
             aria-label="Close search"
             style={{
               cursor: "pointer", color: "var(--text-muted)", fontSize: "var(--font-base)",
@@ -233,7 +233,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
                 const idx = ri;
                 const isSel = selectedIdx === idx;
                 return (
-                  <button
+                  <button type="button"
                     key={`data-${r.section}-${r.key}`}
                     onClick={() => { onNavigate(r.path); onClose(); }}
                     style={{
@@ -292,7 +292,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
                 const idx = results.data.length + di;
                 const isSel = selectedIdx === idx;
                 return (
-                  <button
+                  <button type="button"
                     key={`docs-${r.key}-${r.section}`}
                     onClick={() => { onNavigate(r.path); onClose(); }}
                     style={{

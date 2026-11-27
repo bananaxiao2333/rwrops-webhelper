@@ -89,7 +89,7 @@ export default function SupplyVisualization({ item }) {
               <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
                 {gates.map((c, i) => (
                   <span key={i} className="article-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <Icon icon="mdi:flag-outline" style={{ fontSize: 11, color: "var(--text-muted)" }} />
+                    <Icon aria-hidden="true" icon="mdi:flag-outline" style={{ fontSize: 11, color: "var(--text-muted)" }} />
                     {t("requires")} {t(c.source)} {c.value}
                   </span>
                 ))}

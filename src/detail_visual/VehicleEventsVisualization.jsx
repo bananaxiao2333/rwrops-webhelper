@@ -53,13 +53,13 @@ export default function VehicleEventsVisualization({ item }) {
           return (
             <div className="article-row" key={i}>
               <dt>
-                <Icon icon={TRIGGER_ICON[trig.class] || "mdi:lightning-bolt-outline"} style={{ fontSize: 11, marginRight: 5, verticalAlign: "-1px" }} />
+                <Icon aria-hidden="true" icon={TRIGGER_ICON[trig.class] || "mdi:lightning-bolt-outline"} style={{ fontSize: 11, marginRight: 5, verticalAlign: "-1px" }} />
                 {humanize(trig.class)}{trigVal}
               </dt>
               <dd style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <Icon icon="mdi:arrow-right-thin" style={{ fontSize: 14, color: "var(--border-heavy)", flexShrink: 0 }} />
+                <Icon aria-hidden="true" icon="mdi:arrow-right-thin" style={{ fontSize: 14, color: "var(--border-heavy)", flexShrink: 0 }} />
                 <span style={{ color: hasLink ? "var(--accent)" : "var(--success)", fontWeight: 700 }}>
-                  <Icon icon={RESULT_ICON[res.class] || "mdi:check-circle-outline"} style={{ fontSize: 12, marginRight: 4, verticalAlign: "-1px" }} />
+                  <Icon aria-hidden="true" icon={RESULT_ICON[res.class] || "mdi:check-circle-outline"} style={{ fontSize: 12, marginRight: 4, verticalAlign: "-1px" }} />
                   {humanize(res.class)}{amount}{resVal}
                 </span>
                 {hasLink && (

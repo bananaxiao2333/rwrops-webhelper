@@ -14,7 +14,7 @@ export default function VizFrame({ icon, title, count, lead, actions, children }
   return (
     <section className="viz-section">
       <div className="viz-section-title">
-        {icon && <Icon icon={icon} className="viz-icon" />}
+        {icon && <Icon aria-hidden="true" icon={icon} className="viz-icon" />}
         <h2>{title}</h2>
         {count != null && <span className="viz-count">{count}</span>}
         {actions && <span className="viz-actions">{actions}</span>}

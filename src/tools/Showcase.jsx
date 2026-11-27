@@ -576,7 +576,7 @@ export default function Showcase() {
           pointerEvents: "auto",
         }}>
           {/* Back button */}
-          <button
+          <button type="button"
             onClick={goBack}
             aria-label="Back to tools"
             style={{
@@ -591,7 +591,7 @@ export default function Showcase() {
               e.currentTarget.style.boxShadow = "none";
             }}
           >
-            <Icon icon="ph:arrow-left" width={isMobile ? 16 : 20} />
+            <Icon aria-hidden="true" icon="ph:arrow-left" width={isMobile ? 16 : 20} />
           </button>
 
           {/* Title */}
@@ -623,7 +623,7 @@ export default function Showcase() {
           </div>
 
           {/* Pause / Play toggle */}
-          <button
+          <button type="button"
             onClick={togglePause}
             aria-label={isPaused ? "Resume auto-play" : "Pause auto-play"}
             style={btnStyle}
@@ -634,11 +634,11 @@ export default function Showcase() {
               e.currentTarget.style.boxShadow = "none";
             }}
           >
-            <Icon icon={isPaused ? "ph:play" : "ph:pause"} width={isMobile ? 16 : 20} />
+            <Icon aria-hidden="true" icon={isPaused ? "ph:play" : "ph:pause"} width={isMobile ? 16 : 20} />
           </button>
 
           {/* Keyboard hints toggle */}
-          <button
+          <button type="button"
             onClick={() => setKeyHintsVisible((v) => !v)}
             aria-label="Show keyboard shortcuts"
             style={{
@@ -654,11 +654,11 @@ export default function Showcase() {
               e.currentTarget.style.boxShadow = "none";
             }}
           >
-            <Icon icon="ph:keyboard" width={isMobile ? 14 : 16} />
+            <Icon aria-hidden="true" icon="ph:keyboard" width={isMobile ? 14 : 16} />
           </button>
 
           {/* Fullscreen toggle */}
-          <button
+          <button type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             style={{
@@ -673,7 +673,7 @@ export default function Showcase() {
               e.currentTarget.style.boxShadow = "none";
             }}
           >
-            <Icon icon={isFullscreen ? "ph:arrows-in" : "ph:arrows-out"} width={isMobile ? 16 : 20} />
+            <Icon aria-hidden="true" icon={isFullscreen ? "ph:arrows-in" : "ph:arrows-out"} width={isMobile ? 16 : 20} />
           </button>
         </div>
 
@@ -790,7 +790,7 @@ export default function Showcase() {
           }}>
             {/* Prev / Next buttons */}
             <div style={{ display: "flex", gap: isMobile ? 6 : 8 }}>
-              <button
+              <button type="button"
                 onClick={goPrev}
                 aria-label="Previous entity"
                 style={btnStyle}
@@ -801,9 +801,9 @@ export default function Showcase() {
                   e.currentTarget.style.boxShadow = "none";
                 }}
               >
-                <Icon icon="ph:caret-left" width={isMobile ? 18 : 22} />
+                <Icon aria-hidden="true" icon="ph:caret-left" width={isMobile ? 18 : 22} />
               </button>
-              <button
+              <button type="button"
                 onClick={goNext}
                 aria-label="Next entity"
                 style={btnStyle}
@@ -814,7 +814,7 @@ export default function Showcase() {
                   e.currentTarget.style.boxShadow = "none";
                 }}
               >
-                <Icon icon="ph:caret-right" width={isMobile ? 18 : 22} />
+                <Icon aria-hidden="true" icon="ph:caret-right" width={isMobile ? 18 : 22} />
               </button>
             </div>
 

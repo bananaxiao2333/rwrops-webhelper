@@ -88,7 +88,7 @@ function TextureEntry({ visual }) {
         fontFamily: "var(--font-mono)", letterSpacing: "0.06em",
         display: "flex", alignItems: "center", gap: 4,
       }}>
-        <Icon icon="mdi:image" style={{ fontSize: 11 }} />
+        <Icon aria-hidden="true" icon="mdi:image" style={{ fontSize: 11 }} />
         [{visual.class?.toUpperCase()}] {visual.mesh || ""}
         {visual.key ? ` (${visual.key})` : ""}
       </div>
@@ -112,7 +112,7 @@ function TextureEntry({ visual }) {
           fontFamily: "var(--font-mono)",
           gap: 6,
         }}>
-          <Icon icon="mdi:image-off-outline" style={{ fontSize: 12 }} />
+          <Icon aria-hidden="true" icon="mdi:image-off-outline" style={{ fontSize: 12 }} />
           NO TEXTURE
         </div>
       )}
@@ -141,7 +141,7 @@ function TexturePanel({ visuals }) {
         <span style={{ fontSize: 10, color: open ? "var(--accent)" : "var(--text-dim)", transition: "transform 0.15s ease", transform: open ? "rotate(90deg)" : "rotate(0deg)" }}>
           ▶
         </span>
-        <Icon icon="mdi:image-multiple-outline" style={{ fontSize: "var(--font-sm)" }} />
+        <Icon aria-hidden="true" icon="mdi:image-multiple-outline" style={{ fontSize: "var(--font-sm)" }} />
         <span>TEXTURES</span>
         <span style={{ color: "var(--text-dim)", fontSize: 9, fontFamily: "var(--font-mono)" }}>({visuals.length})</span>
       </div>
@@ -230,7 +230,7 @@ export default function VehicleVisualization({ item }) {
           fontFamily: "var(--font-mono)",
         }} onClick={toggleFullscreen}
           title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}>
-          <Icon icon={isFullscreen ? "mdi:fullscreen-exit" : "mdi:fullscreen"} style={{ fontSize: 12 }} />
+          <Icon aria-hidden="true" icon={isFullscreen ? "mdi:fullscreen-exit" : "mdi:fullscreen"} style={{ fontSize: 12 }} />
           {isFullscreen ? t("exit_full") : t("fullscreen")}
         </span>
       }
@@ -299,7 +299,7 @@ export default function VehicleVisualization({ item }) {
                   background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", padding: "8px 14px",
                 }}>
                   <div style={{ fontSize: "var(--font-base)", color: "var(--accent)", fontWeight: 700, marginBottom: 6, letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6 }}>
-                    <Icon icon="mdi:chart-box-outline" style={{ fontSize: 14 }} />
+                    <Icon aria-hidden="true" icon="mdi:chart-box-outline" style={{ fontSize: 14 }} />
                     {t("stats")}
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -317,7 +317,7 @@ export default function VehicleVisualization({ item }) {
                   display: "inline-flex", alignItems: "center", gap: 4,
                   fontFamily: "var(--font-mono)",
                 }} onClick={() => setShowHud(false)}>
-                  <Icon icon="mdi:eye-off-outline" style={{ fontSize: 11 }} />
+                  <Icon aria-hidden="true" icon="mdi:eye-off-outline" style={{ fontSize: 11 }} />
                   {t("hide_stats")}
                 </div>
               </div>
@@ -331,7 +331,7 @@ export default function VehicleVisualization({ item }) {
                 display: "inline-flex", alignItems: "center", gap: 4,
                 fontFamily: "var(--font-mono)",
               }} onClick={() => setShowHud(true)}>
-                <Icon icon="mdi:eye-outline" style={{ fontSize: 11 }} />
+                <Icon aria-hidden="true" icon="mdi:eye-outline" style={{ fontSize: 11 }} />
                 {t("show_stats")}
               </div>
             )}
@@ -341,7 +341,7 @@ export default function VehicleVisualization({ item }) {
               padding: "6px 12px", fontSize: "var(--font-base)", color: "var(--accent)",
               border: "1px solid var(--border-subtle)", background: "var(--bg-surface)",
             }} onClick={toggleFullscreen}>
-              <Icon icon="mdi:close" style={{ fontSize: 16 }} />
+              <Icon aria-hidden="true" icon="mdi:close" style={{ fontSize: 16 }} />
             </div>
           </>
         )}

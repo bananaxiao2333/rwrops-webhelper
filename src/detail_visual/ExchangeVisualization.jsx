@@ -50,7 +50,7 @@ function PrizeChip({ entry, data, maxScore, totalScore }) {
         {iconUrl ? (
           <img src={iconUrl} alt="" style={{ width: 20, height: 20, objectFit: "contain", imageRendering: "pixelated" }} />
         ) : (
-          <Icon icon={fallbackIcon} style={{ fontSize: 15, color: "var(--text-muted)" }} />
+          <Icon aria-hidden="true" icon={fallbackIcon} style={{ fontSize: 15, color: "var(--text-muted)" }} />
         )}
       </div>
 
@@ -92,7 +92,7 @@ export default function ExchangeVisualization({ item, onOpenRoll }) {
   return (
     <section className="viz-section">
       <div className="viz-section-title">
-        <Icon icon="mdi:gift-open-outline" className="viz-icon" />
+        <Icon aria-hidden="true" icon="mdi:gift-open-outline" className="viz-icon" />
         <h2>{t("exchange_title")}</h2>
         <span className="viz-count">{tables.length} {tables.length > 1 ? "SETS" : "SET"}</span>
         <span className="viz-actions">
@@ -109,7 +109,7 @@ export default function ExchangeVisualization({ item, onOpenRoll }) {
             onMouseEnter={(e) => { e.currentTarget.style.background = "var(--accent)"; e.currentTarget.style.color = "var(--bg-deep)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--accent)"; }}
           >
-            <Icon icon="mdi:dice-3" style={{ fontSize: 10, marginRight: 3 }} />
+            <Icon aria-hidden="true" icon="mdi:dice-3" style={{ fontSize: 10, marginRight: 3 }} />
             {t("roll_draw")}
           </span>
         </span>

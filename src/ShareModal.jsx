@@ -1,6 +1,5 @@
 import React, { useState, useCallback } from "react";
 import { Icon } from "@iconify/react";
-import html2canvas from "html2canvas";
 import { useT } from "./i18n.jsx";
 import { useShare } from "./ShareContext.jsx";
 
@@ -35,7 +34,7 @@ function SectionTree({ sections, selected, onToggle, depth }) {
                 {isSel ? "✓" : ""}
               </span>
               {s.icon && (
-                <Icon icon={s.icon} style={{ fontSize: 12, color: "var(--accent)", flexShrink: 0 }} />
+                <Icon aria-hidden="true" icon={s.icon} style={{ fontSize: 12, color: "var(--accent)", flexShrink: 0 }} />
               )}
               <span style={{
                 fontSize: "var(--font-xs)", fontWeight: 600,
@@ -130,6 +129,10 @@ export default function ShareModal({ onClose }) {
     setCopied(false);
 
     try {
+      // Loaded on demand: html2canvas is ~195KB and only needed when the user
+      // actually captures a screenshot, so it must not sit in the first-screen
+      // modulepreload list.
+      const { default: html2canvas } = await import("html2canvas");
       const parts = [];
 
       for (const id of leafIds) {
@@ -259,7 +262,7 @@ export default function ShareModal({ onClose }) {
           padding: "12px 16px",
           borderBottom: "1px solid var(--border-subtle)",
         }}>
-          <Icon icon="mdi:share-variant" style={{ fontSize: "var(--font-md)", color: "var(--accent)" }} />
+          <Icon aria-hidden="true" icon="mdi:share-variant" style={{ fontSize: "var(--font-md)", color: "var(--accent)" }} />
           <span style={{
             fontSize: "var(--font-base)", fontWeight: 700,
             color: "var(--accent)", textTransform: "uppercase",
@@ -297,7 +300,7 @@ export default function ShareModal({ onClose }) {
                     transition: "color var(--dur-fast) var(--ease-smooth)",
                   }}
                 >
-                  <Icon icon="mdi:checkbox-marked" style={{ fontSize: 10, marginRight: 3, verticalAlign: "middle" }} />
+                  <Icon aria-hidden="true" icon="mdi:checkbox-marked" style={{ fontSize: 10, marginRight: 3, verticalAlign: "middle" }} />
                   {t("share_select_all")}
                 </span>
                 <span
@@ -309,7 +312,7 @@ export default function ShareModal({ onClose }) {
                     transition: "color var(--dur-fast) var(--ease-smooth)",
                   }}
                 >
-                  <Icon icon="mdi:checkbox-blank-outline" style={{ fontSize: 10, marginRight: 3, verticalAlign: "middle" }} />
+                  <Icon aria-hidden="true" icon="mdi:checkbox-blank-outline" style={{ fontSize: 10, marginRight: 3, verticalAlign: "middle" }} />
                   {t("share_deselect_all")}
                 </span>
               </div>
@@ -354,7 +357,7 @@ export default function ShareModal({ onClose }) {
                   transition: "color var(--dur-fast) var(--ease-smooth)",
                 }}
               >
-                <Icon icon={copied ? "mdi:check" : "mdi:content-copy"} style={{ fontSize: 11 }} />
+                <Icon aria-hidden="true" icon={copied ? "mdi:check" : "mdi:content-copy"} style={{ fontSize: 11 }} />
                 {copied ? t("share_copied") : t("share_copy")}
               </span>
               <span
@@ -370,7 +373,7 @@ export default function ShareModal({ onClose }) {
                   transition: "color var(--dur-fast) var(--ease-smooth)",
                 }}
               >
-                <Icon icon="mdi:download" style={{ fontSize: 11 }} />
+                <Icon aria-hidden="true" icon="mdi:download" style={{ fontSize: 11 }} />
                 {t("share_download")}
               </span>
             </>
@@ -392,7 +395,7 @@ export default function ShareModal({ onClose }) {
             onMouseEnter={e => { if (!capturing) { e.currentTarget.style.background = "var(--accent)"; e.currentTarget.style.color = "#000"; }}}
             onMouseLeave={e => { if (!capturing) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--accent)"; }}}
           >
-            <Icon icon={capturing ? "mdi:loading" : "mdi:camera"} style={{ fontSize: 11, animation: capturing ? "boot-spin 0.8s linear infinite" : "none" }} />
+            <Icon aria-hidden="true" icon={capturing ? "mdi:loading" : "mdi:camera"} style={{ fontSize: 11, animation: capturing ? "boot-spin 0.8s linear infinite" : "none" }} />
             {capturing ? t("share_capturing") : t("share_capture")}
           </span>
         </div>

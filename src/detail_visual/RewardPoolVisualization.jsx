@@ -60,7 +60,7 @@ function PoolEntry({ entry, data, total, maxScore }) {
         {iconUrl ? (
           <img src={iconUrl} alt="" style={{ width: 20, height: 20, objectFit: "contain", imageRendering: "pixelated" }} />
         ) : (
-          <Icon icon={fallback} style={{ fontSize: 15, color: "var(--text-muted)" }} />
+          <Icon aria-hidden="true" icon={fallback} style={{ fontSize: 15, color: "var(--text-muted)" }} />
         )}
       </span>
 
@@ -117,7 +117,7 @@ export default function RewardPoolVisualization({ item }) {
           marginTop: 8, fontSize: "var(--font-xs)", color: "var(--text-muted)",
           display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
         }}>
-          <Icon icon="mdi:account-arrow-right-outline" style={{ fontSize: 13 }} />
+          <Icon aria-hidden="true" icon="mdi:account-arrow-right-outline" style={{ fontSize: 13 }} />
           {t("consumer_label")}
           <code style={{ fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>{item.consumer}</code>
           {item.label && <span style={{ color: "var(--text-dim)" }}>· {item.label}</span>}
