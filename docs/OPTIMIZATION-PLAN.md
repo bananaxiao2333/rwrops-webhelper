@@ -154,6 +154,23 @@ du -sh dist/assets/*.js | sort -h | tail    # 检查 chunk 体积
 | WCAG | 全量 | 部分：图标 aria-hidden、伪按钮、模态焦点、表单 label 等 | 用户未要求全量合规，保留后续空间 |
 | rwr-images 1.9MB | 记录不修 | 未修 | 需数据侧配合 |
 
+## 7. 仓库快照导入（新增功能）
+
+> 需求：加载 RWR 个人仓库快照的 JSON / CSV，直接显示内容，并可导入摆摊生成器。
+
+### 7.1 设计
+
+- **解析层** `src/stashImport.js`（纯函数、可单测）：自动识别 JSON / CSV；CSV 用 RFC-4180 风格解析器处理带引号与逗号的道具名；`itemClass` 映射到 stall 的 type（0 weapon / 1 projectile / 3 carry_item）；快照 `key` 与游戏数据 key 精确匹配，补全价格与图标。
+- **预览层** `src/tools/StashPreviewModal.jsx`：点击/拖拽载入文件 → 展示账号、服务器、快照时间、种类数、总件数 + 每个道具的图标、名称、数量、单价；支持「追加 / 替换」两种导入模式。
+- **集成** `src/tools/StallGenerator.jsx`：工具栏新增 `STASH` 按钮；隐藏 file input 接受 `.json,.csv`。
+- **可用化** `src/sections.js`：工具板块此前被 park（`DISABLED_SECTIONS` 含 `tools`），导致 `/tools/stall` 重定向首页；本轮恢复 `tools`，保留 `docs` parked。
+
+### 7.2 验证（真实文件）
+
+- 用 `ACCUTRON3_InvasionASIA3_20261118-210522-597092.{json,csv}` 测试：两种格式均解析出 51 种物品、463 件、账号/服务器一致，带逗号的名称（`Javelin, anti-personnel`）未损坏。
+- 通过 CDP 驱动真实 UI：STASH 按钮 → 预览 modal → 注入文件 → 显示完整列表 → 点「Import 51 items to stall」→ localStorage 写入 51 条，数量/价格正确。
+- 单元测试 `src/stashImport.test.js` 已加入 `npm test`（自包含 fixture，不依赖用户本机路径）。
+
 ### 实测视觉基线
 
 - 优化前：分类卡片在首屏完全不可见；正文 10–15px；`--text-muted: #555b6b`。

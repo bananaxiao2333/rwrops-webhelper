@@ -9,6 +9,9 @@
  * uses — a second copy in `scripts/generate-sitemap.js` would drift and start
  * advertising pages that redirect.
  */
-export const DISABLED_SECTIONS = ["docs", "tools"];
+/* `docs` stays parked; `tools` is re-enabled so the Stall generator — and its
+ * stash-snapshot importer — are reachable again. Set to ["docs", "tools"] to
+ * park the tools again in one place. */
+export const DISABLED_SECTIONS = ["docs"];
 
 export const sectionEnabled = (id) => !DISABLED_SECTIONS.includes(id);

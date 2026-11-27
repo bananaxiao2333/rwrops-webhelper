@@ -11,6 +11,8 @@ import html2canvas from "html2canvas";
 import { useData } from "../DataContext.jsx";
 import { useI18n } from "../i18n.jsx";
 import { useItemIcon } from "../assetLoader.jsx";
+import { parseStash, toStallItems } from "../stashImport.js";
+import StashPreviewModal from "./StashPreviewModal.jsx";
 
 /* ── Constants ── */
 const DEFAULT_TYPES = new Set(["carry_item", "weapon", "projectile"]);
@@ -76,6 +78,10 @@ export default function StallGenerator() {
   const [exportMsg, setExportMsg] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
   const importRef = useRef(null);
+  /* ── Stash snapshot import (JSON / CSV) ── */
+  const [stashOpen, setStashOpen] = useState(false);
+  const [stashSnapshot, setStashSnapshot] = useState(null);
+  const stashFileRef = useRef(null);
 
   /* ── Drag ── */
   const [dragIdx, setDragIdx] = useState(null);
@@ -193,6 +199,51 @@ export default function StallGenerator() {
     reader.readAsText(file);
     e.target.value = "";
   }, [t, setSaved, setExportMsg]);
+
+  /* ── Stash snapshot: read file → parse → open preview ── */
+  const readStashFile = useCallback((file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const snapshot = parseStash(reader.result);
+        setStashSnapshot(snapshot);
+        setStashOpen(true);
+      } catch {
+        setExportMsg(t("tools_stall_stash_error"));
+        setTimeout(() => setExportMsg(""), 3000);
+      }
+    };
+    reader.onerror = () => {
+      setExportMsg(t("tools_stall_stash_error"));
+      setTimeout(() => setExportMsg(""), 3000);
+    };
+    reader.readAsText(file, "utf-8");
+  }, [t]);
+
+  const handleStashFile = useCallback((e) => {
+    readStashFile(e.target.files?.[0]);
+    e.target.value = "";
+  }, [readStashFile]);
+
+  /* ── Apply snapshot items into the stall (append or replace) ── */
+  const applyStash = useCallback((snapshot, mode) => {
+    const { items: mapped } = toStallItems(snapshot, data, translate);
+    if (mapped.length === 0) return;
+    setSaved(p => {
+      if (mode === "replace") {
+        return { ...p, rawItems: mapped };
+      }
+      // Append: keep existing items, skip keys already in the stall.
+      const seen = new Set(p.rawItems.map(si => si.key));
+      const fresh = mapped.filter(si => !seen.has(si.key));
+      return { ...p, rawItems: [...p.rawItems, ...fresh] };
+    });
+    setStashOpen(false);
+    setStashSnapshot(null);
+    setExportMsg(t("tools_stall_import_done"));
+    setTimeout(() => setExportMsg(""), 2000);
+  }, [data, translate, setSaved, t]);
 
   /* ── Reset ── */
   const doReset = useCallback(() => {
@@ -324,6 +375,7 @@ export default function StallGenerator() {
           <ToolBtn icon="ph:text-align-left" label={M ? "" : t("tools_stall_copy_text")} title={t("tools_stall_copy_text")} onClick={copyText} size={btnIcon} pad={btnPad} />
           <ToolBtn icon="ph:file-json" label={M ? "" : t("tools_stall_export_json")} title={t("tools_stall_export_json")} onClick={exportJSON} size={btnIcon} pad={btnPad} />
           <ToolBtn icon="ph:file-arrow-up" label={M ? "" : t("tools_stall_import_json")} title={t("tools_stall_import_json")} onClick={importJSON} size={btnIcon} pad={btnPad} />
+          <ToolBtn icon="ph:package-open" label={M ? "" : t("tools_stall_import_stash")} title={t("tools_stall_stash_title")} onClick={() => setStashOpen(true)} active={stashOpen} size={btnIcon} pad={btnPad} />
           <span style={{ flex: 1 }} />
           <ToolBtn icon="ph:arrow-counter-clockwise" label={M ? "" : t("tools_stall_reset")} title={t("tools_stall_reset")} onClick={() => setConfirmReset(true)} size={btnIcon} pad={btnPad} />
           <span style={{ color: "var(--border-mid)", margin: "0 2px" }}>│</span>
@@ -443,8 +495,24 @@ export default function StallGenerator() {
         </div>
       )}
 
-      {/* ── Hidden file input for JSON import ── */}
+      {/* ── Hidden file inputs ── */}
       <input ref={importRef} type="file" accept=".json" onChange={handleImport} style={{ display: "none" }} />
+      <input ref={stashFileRef} type="file" accept=".json,.csv,text/csv,application/json" onChange={handleStashFile} style={{ display: "none" }} />
+
+      {/* ═══ STASH SNAPSHOT IMPORT / PREVIEW MODAL ═══ */}
+      {stashOpen && (
+        <StashPreviewModal
+          snapshot={stashSnapshot}
+          data={data}
+          translate={translate}
+          t={t}
+          isMobile={isMobile}
+          onPickFile={() => stashFileRef.current?.click()}
+          onFile={readStashFile}
+          onApply={applyStash}
+          onClose={() => { setStashOpen(false); setStashSnapshot(null); }}
+        />
+      )}
 
       {/* ═══ EDIT MODAL ═══ */}
       {editing && (
