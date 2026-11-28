@@ -10,9 +10,11 @@
   · 单文件、可离线双击打开，不加载任何外部脚本/字体/CDN
   · 视觉沿用 rwrops_webhelper 的设计 Token（深色 + 琥珀强调 + 等宽字体）
   · 宿主程序调用 window.RWROPS_TEMPLATE.render(data) 传入快照即可渲染
+  · 一个 JSON 搞定：每个 item 直接带 icon（图片 URL/data URL/路径）和 price
+  · 极简字段：name + amount 必填，key/category/itemClass 均可省略
   · 支持 对象 / JSON文本 / CSV文本 / ArrayBuffer（Transferable）
   · 内置 en/cn 词表，可切换；物品可点开详情；支持搜索/排序/分类
-  · 图标默认用类型占位符；宿主可用 setIconResolver 提供图片 URL/data URL
+  · 内联 icon/price 优先；也可选用 setIconResolver/setPriceResolver 注入
 -->
 <style>
 :root{
@@ -126,7 +128,7 @@ var WORDS = {
     account:"Account", server:"Server", captured:"Captured", kinds:"Kinds", units:"Total units",
     capacity:"Capacity", free:"Free slots", total:"Total value", search:"Search items…",
     all:"All", empty:"No matching items", close:"Close details", details:"Details",
-    qty:"Qty", name:"Name", price:"Price", raw:"RAW SNAPSHOT FIELDS", type:"Type",
+    qty:"Qty", name:"Name", price:"Price", raw:"ITEM DETAILS", type:"Type", category:"Category",
     items:"items", live:"LIVE", lang:"Language"
   },
   cn:{
@@ -135,7 +137,7 @@ var WORDS = {
     account:"账号", server:"服务器", captured:"快照时间", kinds:"种类", units:"总件数",
     capacity:"容量", free:"空位", total:"总价", search:"搜索道具…",
     all:"全部", empty:"没有匹配的道具", close:"关闭详情", details:"详情",
-    qty:"数量", name:"名称", price:"价格", raw:"快照原始字段", type:"类型",
+    qty:"数量", name:"名称", price:"价格", raw:"道具详情", type:"类型", category:"分类",
     items:"件", live:"实时", lang:"语言"
   }
 };
@@ -181,7 +183,8 @@ var FIELDS = {
   category:["类别","category"], name:["道具名称（英文）","道具名称(英文)","道具名称","name"],
   amount:["数量","amount","quantity"], key:["游戏标识","key"],
   itemClass:["道具类别编号","itemClass","item class"], resourceIndex:["资源编号","resourceIndex"],
-  account:["账号","account"], server:["服务器","server"], capturedLocal:["快照时间","capturedLocal"]
+  account:["账号","account"], server:["服务器","server"], capturedLocal:["快照时间","capturedLocal"],
+  icon:["图标","icon","icon_url","图标路径","iconPath"], price:["价格","price","单价"]
 };
 function pick(row,key){ for(var i=0;i<FIELDS[key].length;i++){ if(row[FIELDS[key][i]]!==undefined) return row[FIELDS[key][i]]; } return undefined; }
 function parseStash(text){
@@ -202,18 +205,24 @@ function parseStash(text){
     rows.forEach(function(row){
       if(pick(row,"key")===undefined) return;
       raw.push({key:pick(row,"key"),name:pick(row,"name"),category:pick(row,"category"),
-        amount:pick(row,"amount"),itemClass:pick(row,"itemClass"),resourceIndex:pick(row,"resourceIndex")});
+        amount:pick(row,"amount"),itemClass:pick(row,"itemClass"),resourceIndex:pick(row,"resourceIndex"),
+        icon:pick(row,"icon"),price:pick(row,"price")});
       if(!meta.account) meta={account:pick(row,"account")||"",server:pick(row,"server")||"",
         capturedLocal:pick(row,"capturedLocal")||"",totalItems:null,uniqueItems:null,capacity:null,freeSlots:null,gameHash:""};
     });
   }
   var items=[];
   raw.forEach(function(r){
-    var key=String(r.key==null?"":r.key).trim(); if(!key){ warnings.push("SKIPPED_ROW"); return; }
+    var nm=String(r.name==null?"":r.name).trim();
+    var key=String(r.key==null?"":r.key).trim() || nm; // name can stand in for key in a minimal JSON
+    if(!key){ warnings.push("SKIPPED_ROW"); return; }
     var amt=Number(r.amount==null?1:r.amount), ic=Number(r.itemClass==null?0:r.itemClass);
-    items.push({key:key,name:String(r.name==null?key:r.name).trim(),category:String(r.category==null?"":r.category).trim(),
+    var pr=Number(r.price==null?0:r.price);
+    items.push({key:key,name:nm||key,category:String(r.category==null?"":r.category).trim(),
       amount:isFinite(amt)&&amt>0?Math.floor(amt):1,itemClass:isFinite(ic)?ic:0,
-      resourceIndex:isFinite(Number(r.resourceIndex))?Number(r.resourceIndex):null});
+      resourceIndex:isFinite(Number(r.resourceIndex))?Number(r.resourceIndex):null,
+      icon: typeof r.icon==="string"&&r.icon.trim() ? r.icon.trim() : null,
+      price: isFinite(pr)&&pr>0 ? pr : 0});
   });
   if(!items.length) throw new Error("NO_ITEMS");
   var total=items.reduce(function(n,it){return n+it.amount;},0);
@@ -238,9 +247,11 @@ function rows(){
   if(!state.snapshot) return [];
   return state.snapshot.items.map(function(it){
     var type=CLASS_TO_TYPE[it.itemClass]||"carry_item";
+    var price = it.price || 0;
+    if(!price && state.priceResolver){ price=Number(state.priceResolver(it))||0; }
     return {key:it.key,name:it.name,category:it.category,amount:it.amount,
       itemClass:it.itemClass,resourceIndex:it.resourceIndex,type:type,
-      price: state.priceResolver ? (Number(state.priceResolver(it))||0) : 0};
+      icon:it.icon||null, price:price};
   });
 }
 function visible(){
@@ -259,6 +270,8 @@ function totalValue(){ return rows().reduce(function(n,r){return n+r.price*r.amo
 
 /* ── rendering ────────────────────────────────────────────────────────── */
 function thumbHTML(r){
+  // Priority: icon carried in the JSON → iconResolver → type placeholder.
+  if(r.icon) return '<img src="'+esc(r.icon)+'" alt="">';
   if(state.iconResolver){
     var url;
     try{ url=state.iconResolver(r); }catch(e){ url=null; }
@@ -285,12 +298,16 @@ function render(){
     '<span>'+esc(T("subtitle"))+' · '+esc(T("source"))+': '+esc(state.snapshot.format.toUpperCase())+'</span></div>'+
     '<span class="badge">'+esc(T("live"))+' · '+esc(state.lang.toUpperCase())+'</span></div>';
 
-  html+='<div class="meta">'+
-    metaCell(T("account"),m.account,true)+metaCell(T("server"),m.server,true)+
-    metaCell(T("captured"),m.capturedLocal)+metaCell(T("kinds"),m.uniqueItems==null?all.length:m.uniqueItems)+
-    metaCell(T("units"),m.totalItems==null?all.reduce(function(n,r){return n+r.amount;},0):m.totalItems,true)+
-    metaCell(T("capacity"),m.capacity)+metaCell(T("free"),m.freeSlots)+
-    metaCell(T("total"),totalValue().toLocaleString())+'</div>';
+  // Core fields always show; optional snapshot-only fields appear when present
+  // so a minimal plugin JSON stays clean and a full snapshot still fits.
+  var metas=[metaCell(T("account"),m.account||"—",true),metaCell(T("server"),m.server||"—",true),
+    metaCell(T("kinds"),m.uniqueItems==null?all.length:m.uniqueItems),
+    metaCell(T("units"),m.totalItems==null?all.reduce(function(n,r){return n+r.amount;},0):m.totalItems,true),
+    metaCell(T("total"),totalValue().toLocaleString())];
+  if(m.capturedLocal) metas.push(metaCell(T("captured"),m.capturedLocal));
+  if(m.capacity!=null) metas.push(metaCell(T("capacity"),m.capacity));
+  if(m.freeSlots!=null) metas.push(metaCell(T("free"),m.freeSlots));
+  html+='<div class="meta">'+metas.join("")+'</div>';
 
   html+='<div class="tools"><input type="search" id="q" placeholder="'+esc(T("search"))+'" value="'+esc(state.query)+'">'+
     '<div class="grp">'+[["qty",T("qty")],["name",T("name")],["price",T("price")]].map(function(p){
@@ -324,10 +341,10 @@ function render(){
       '<button id="close">'+esc(T("close"))+' ✕</button></div><div class="scroll"><div class="dwrap">'+
       '<h2>'+esc(d.name)+'</h2><div class="sub">'+esc(d.key)+'</div>'+
       '<h3>'+esc(T("raw"))+'</h3><div class="rows">'+
-      [["name",d.name],["key",d.key],["category",d.category||"—"],
+      [[T("name"),d.name],[T("qty"),d.amount],
+       [T("price"),d.price?d.price.toLocaleString():"—"],
        [T("type"),(TYPE_LABEL[state.lang]||TYPE_LABEL.en)[d.type]],
-       ["itemClass",d.itemClass],["resourceIndex",d.resourceIndex==null?"—":d.resourceIndex],
-       ["amount",d.amount]].map(function(p){
+       ["key",d.key]].concat(d.category?[[T("category"),d.category]]:[]).map(function(p){
         return '<div class="r"><div class="k">'+esc(p[0])+'</div><div class="v">'+esc(p[1])+'</div></div>';
       }).join("")+'</div></div></div></div>';
   }
