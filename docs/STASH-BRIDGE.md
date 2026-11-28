@@ -2,14 +2,14 @@
 
 这个站点提供一个**沉浸式仓库页** `/stash`：整页只有仓库详情，没有顶栏、侧边栏和底部，适合被别的页面用 `<iframe>` 嵌进去当面板。它**先加载、后由容器推送数据**——容器不必把快照塞进 URL，只要调用一个 JS 接口，数据到了就铺满显示。
 
-> iframe 直接指向 `https://你的域名/stash?pkg=man_vs_world`（`pkg` 决定图标和价格用哪个数据包）。打开时先显示"等待注入"状态，数据一到立即换成仓库详情。
+> iframe 直接指向 `https://你的域名/stash`（不带 `pkg`，用默认数据包 = 全部数据）。打开时先显示"等待注入"状态，数据一到立即换成仓库详情。
 
 ## 一、最快上手（同源，直接调函数）
 
 如果容器页面和本站点**同源**（同一个域名/端口），最简单：等 iframe 加载完，直接调用它暴露的全局函数。
 
 ```html
-<iframe id="panel" src="https://你的域名/stash?pkg=man_vs_world"></iframe>
+<iframe id="panel" src="https://你的域名/stash"></iframe>
 <script>
   const frame = document.getElementById("panel");
   frame.addEventListener("load", () => {
@@ -36,7 +36,7 @@
 容器和面板**不同源**时用这套。面板加载完成后会主动向父页面发一条 `READY`；父页面收到后再注入，避免时序问题。
 
 ```html
-<iframe id="panel" src="https://rwrops.b.rwr-infra.uk/stash?pkg=man_vs_world"></iframe>
+<iframe id="panel" src="https://rwrops.b.rwr-infra.uk/stash?stashOrigins=*"></iframe>
 <script>
   const CHANNEL = "rwrops:stash";
   const frame = document.getElementById("panel");

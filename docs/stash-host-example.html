@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stash Host · 容器注入示例</title>
+  <style>
+    html, body { margin: 0; height: 100%%; background: #07080b; color: #9198a8;
+      font-family: Inter, system-ui, sans-serif; }
+    #wrap { display: flex; flex-direction: column; height: 100vh; }
+    #bar { padding: 10px 16px; border-bottom: 1px solid #1b1e27; font-size: 13px; }
+    #status { color: #f5a623; }
+    iframe { flex: 1; width: 100%%; border: 0; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">Stash Host · <span id="status">等待面板就绪…</span></div>
+  <iframe id="panel" src="https://rwrops.b.rwr-infra.uk/stash?stashOrigins=*"></iframe>
+</div>
+<script>
+/* ─────────────────────────────────────────────────────────────
+ * 快照数据：下面是真实的 RWR 仓库快照导出内容。
+ * 你朋友的程序只要把 SNAPSHOT 换成它实时读到的数据即可
+ * （JSON 对象 / JSON 文本 / CSV 文本 / {url:"..."} 四种都支持）。
+ * ───────────────────────────────────────────────────────────── */
+var SNAPSHOT = {
+  "capturedUtc": "2026-11-18T13:05:22+00:00",
+  "capturedLocal": "2026-11-18T21:05:22+08:00",
+  "account": "ACCUTRON3",
+  "server": "InvasionASIA3",
+  "scope": "current_online_account_personal_stash",
+  "totalItems": 463,
+  "uniqueItems": 51,
+  "capacity": 500,
+  "freeSlots": 37,
+  "unresolvedKinds": 0,
+  "stable": true,
+  "gameHash": "ed74496824bab6bd09d5797974c89f5da6d0789e78c750b3b4105309a42918cb",
+  "items": [
+    {
+      "key": "aav7_flare.projectile",
+      "name": "AAV-G17/A1 Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 124,
+      "amount": 79
+    },
+    {
+      "key": "scarssr.weapon",
+      "name": "SCAR SSR",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 93,
+      "amount": 41
+    },
+    {
+      "key": "kriss_vector.weapon",
+      "name": "KRISS Vector",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 76,
+      "amount": 40
+    },
+    {
+      "key": "vss_vintorez.weapon",
+      "name": "VSS Vintorez",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 23,
+      "amount": 35
+    },
+    {
+      "key": "barrett_m107.weapon",
+      "name": "Barrett M107",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 59,
+      "amount": 21
+    },
+    {
+      "key": "pecheneg_bullpup.weapon",
+      "name": "Pecheneg Bullpup",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 97,
+      "amount": 20
+    },
+    {
+      "key": "aks74u.weapon",
+      "name": "AKS-74U",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 18,
+      "amount": 17
+    },
+    {
+      "key": "p90.weapon",
+      "name": "P90",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 19,
+      "amount": 16
+    },
+    {
+      "key": "m16a4_support.weapon",
+      "name": "M16A4 - shield and scope",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 131,
+      "amount": 15
+    },
+    {
+      "key": "wiesel_flare.projectile",
+      "name": "Mustela Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 122,
+      "amount": 14
+    },
+    {
+      "key": "doublebarrel.weapon",
+      "name": "KSxS-6 Hunter",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 185,
+      "amount": 13
+    },
+    {
+      "key": "jackhammer.weapon",
+      "name": "Jackhammer",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 106,
+      "amount": 12
+    },
+    {
+      "key": "dragons_breath.weapon",
+      "name": "Dragons breath",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 139,
+      "amount": 10
+    },
+    {
+      "key": "ultimax.weapon",
+      "name": "Ultimax 100",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 189,
+      "amount": 9
+    },
+    {
+      "key": "fal_bayonet.weapon",
+      "name": "FN FAL - bayonet",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 127,
+      "amount": 7
+    },
+    {
+      "key": "p416.weapon",
+      "name": "P416",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 179,
+      "amount": 7
+    },
+    {
+      "key": "ares_shrike.weapon",
+      "name": "ARES Shrike",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 110,
+      "amount": 6
+    },
+    {
+      "key": "flamethrower.weapon",
+      "name": "flamethrower",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 118,
+      "amount": 6
+    },
+    {
+      "key": "m528_flare.projectile",
+      "name": "M528 Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 151,
+      "amount": 6
+    },
+    {
+      "key": "noxe_flare.projectile",
+      "name": "NOXE Ghost Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 152,
+      "amount": 6
+    },
+    {
+      "key": "javelin_ap.weapon",
+      "name": "Javelin, anti-personnel",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 129,
+      "amount": 5
+    },
+    {
+      "key": "hovercraft_flare.projectile",
+      "name": "Hovercraft Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 225,
+      "amount": 5
+    },
+    {
+      "key": "lai-109_flare.projectile",
+      "name": "LAI-109 Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 206,
+      "amount": 5
+    },
+    {
+      "key": "dp64.weapon",
+      "name": "DP-64 GL",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 347,
+      "amount": 4
+    },
+    {
+      "key": "enforcer.weapon",
+      "name": "M711-LA Enforcer",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 140,
+      "amount": 4
+    },
+    {
+      "key": "g11.weapon",
+      "name": "G11",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 159,
+      "amount": 4
+    },
+    {
+      "key": "golden_ak47.weapon",
+      "name": "Golden AK47",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 166,
+      "amount": 4
+    },
+    {
+      "key": "golden_dragunov_svd.weapon",
+      "name": "Golden Dragunov SVD",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 214,
+      "amount": 4
+    },
+    {
+      "key": "golden_mp5sd.weapon",
+      "name": "Golden MP5SD",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 200,
+      "amount": 4
+    },
+    {
+      "key": "honey_badger.weapon",
+      "name": "AAC Honey Badger",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 104,
+      "amount": 4
+    },
+    {
+      "key": "l30p.weapon",
+      "name": "L30P-DUALIST",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 130,
+      "amount": 4
+    },
+    {
+      "key": "rpd.weapon",
+      "name": "RPD",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 196,
+      "amount": 4
+    },
+    {
+      "key": "lailv-002_flare.projectile",
+      "name": "LAILV-002 Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 207,
+      "amount": 4
+    },
+    {
+      "key": "stoner62.weapon",
+      "name": "Stoner 62",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 112,
+      "amount": 3
+    },
+    {
+      "key": "vest2.carry_item",
+      "name": "Vest, type II",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 10,
+      "amount": 3
+    },
+    {
+      "key": "c4.projectile",
+      "name": "C4",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 109,
+      "amount": 2
+    },
+    {
+      "key": "fv101_flare.projectile",
+      "name": "Scorpio AXN Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 226,
+      "amount": 2
+    },
+    {
+      "key": "guntruck_flare.projectile",
+      "name": "gun truck drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 128,
+      "amount": 2
+    },
+    {
+      "key": "mmls-528_flare.projectile",
+      "name": "MMLS-528 Drop",
+      "category": "投掷物与爆炸物",
+      "itemClass": 1,
+      "resourceIndex": 208,
+      "amount": 2
+    },
+    {
+      "key": "vest_navy.carry_item",
+      "name": "Vest, Navy",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 262,
+      "amount": 2
+    },
+    {
+      "key": "vest_navy_2",
+      "name": "Vest, Navy, 60%",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 263,
+      "amount": 2
+    },
+    {
+      "key": "ak47.weapon",
+      "name": "AK47",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 0,
+      "amount": 1
+    },
+    {
+      "key": "desert_eagle_gold.weapon",
+      "name": "Desert Eagle GOLD",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 56,
+      "amount": 1
+    },
+    {
+      "key": "doublebarrel_alt.weapon",
+      "name": "KSxS-6 Hunter, double shot",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 186,
+      "amount": 1
+    },
+    {
+      "key": "golden_knife.weapon",
+      "name": "Golden Knife",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 128,
+      "amount": 1
+    },
+    {
+      "key": "m202_flash.weapon",
+      "name": "M202 flash",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 88,
+      "amount": 1
+    },
+    {
+      "key": "tti.weapon",
+      "name": "TTI-Combat Shield",
+      "category": "武器与工具",
+      "itemClass": 0,
+      "resourceIndex": 132,
+      "amount": 1
+    },
+    {
+      "key": "camouflage_suit.carry_item",
+      "name": "Camouflage suit",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 45,
+      "amount": 1
+    },
+    {
+      "key": "dollars.carry_item",
+      "name": "100 dollars",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 2,
+      "amount": 1
+    },
+    {
+      "key": "gift_box_community_7.carry_item",
+      "name": "community box 7",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 256,
+      "amount": 1
+    },
+    {
+      "key": "vest2_2",
+      "name": "Vest, type II, 50%",
+      "category": "护甲、装备与战利品",
+      "itemClass": 3,
+      "resourceIndex": 11,
+      "amount": 1
+    }
+  ]
+};
+
+/* iframe 地址：本地预览用 127.0.0.1:4173，部署后换成线上域名。
+   不带 pkg —— 面板用默认数据包（全部数据）；stashOrigins=* 允许任意父页面注入。 */
+/* var PANEL_URL = 'http://127.0.0.1:4173/stash?stashOrigins=*'; */
+var PANEL_URL = 'https://rwrops.b.rwr-infra.uk/stash?stashOrigins=*';
+document.getElementById('panel').src = PANEL_URL;
+
+var CHANNEL = 'rwrops:stash';
+var iframe = document.getElementById('panel');
+var status = document.getElementById('status');
+
+window.addEventListener('message', function (e) {
+  var m = e.data;
+  if (!m || m.channel !== CHANNEL) return;
+
+  if (m.type === 'READY') {
+    status.textContent = '面板就绪，正在注入…';
+    iframe.contentWindow.postMessage({
+      channel: CHANNEL,
+      type: 'INJECT',
+      requestId: String(Date.now()),
+      /* ── payload 四种写法，任选其一 ──
+         1) 对象：        SNAPSHOT
+         2) JSON 文本：   JSON.stringify(SNAPSHOT)
+         3) CSV 文本：    '类别,道具名称（英文）,数量,游戏标识,...\n...'
+         4) 远程文件：    { url: 'https://xxx/stash.json' }  （需允许 CORS）
+      */
+      payload: SNAPSHOT
+    }, '*');
+  } else if (m.type === 'ACK') {
+    status.textContent = '注入成功：' + m.meta.units + ' 件 / ' + m.meta.kinds + ' 种';
+  } else if (m.type === 'ERROR') {
+    status.textContent = '注入失败：' + m.error;
+  }
+});
+</script>
+</body>
+</html>
