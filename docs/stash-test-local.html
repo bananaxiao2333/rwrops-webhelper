@@ -12,6 +12,7 @@
     #status{color:#22c55e}
     #bar button{padding:5px 12px;background:#f5a623;border:0;color:#07080b;font-weight:600;cursor:pointer;font-size:12px}
     #bar button:disabled{opacity:.4;cursor:not-allowed}
+    #bar select{padding:5px 8px;background:#151821;border:1px solid #262b37;color:#9198a8;font-size:12px}
     iframe{flex:1;width:100%;border:0}
   </style>
 </head>
@@ -19,7 +20,16 @@
 <div id="wrap">
   <div id="bar">
     <b>Stash 本地测试</b>
-    <span>目标: http://127.0.0.1:4173/stash</span>
+    <span>目标: 127.0.0.1:4173/stash</span>
+    <select id="langSel" title="注入语言 / SET_LANG">
+      <option value="cn">cn 中文</option>
+      <option value="en">en English</option>
+      <option value="de">de Deutsch</option>
+      <option value="ru">ru Русский</option>
+      <option value="fr">fr Français</option>
+      <option value="es">es Español</option>
+    </select>
+    <button id="setlang" disabled>切换语言</button>
     <span id="status">等待面板就绪…</span>
     <button id="reinject" disabled>重新注入</button>
   </div>
@@ -457,15 +467,30 @@ var TARGET = 'http://127.0.0.1:4173';
 var frame = document.getElementById('panel');
 var statusEl = document.getElementById('status');
 var btn = document.getElementById('reinject');
+var langSel = document.getElementById('langSel');
+var setlangBtn = document.getElementById('setlang');
 var ready = false;
 
+/* Transferable 注入：把快照 UTF-8 编码成 ArrayBuffer，作为 transferable 移交，
+   零拷贝。语言随消息一起传（lang），面板会自动切到该语言。 */
 function inject() {
   if (!ready) return;
-  statusEl.textContent = '已发送 INJECT…';
+  statusEl.textContent = '已发送 INJECT（Transferable + lang=' + langSel.value + '）…';
+  var bytes = new TextEncoder().encode(JSON.stringify(SNAPSHOT));
+  var buffer = bytes.buffer;
   frame.contentWindow.postMessage({
     channel: CHANNEL, type: 'INJECT',
     requestId: String(Date.now()),
-    payload: SNAPSHOT
+    lang: langSel.value,
+    payload: buffer
+  }, TARGET, [buffer]); // ← 第三个参数：移交 buffer 所有权
+}
+
+/* 单独切换面板语言（SET_LANG），不重传数据 */
+function setLang() {
+  if (!ready) return;
+  frame.contentWindow.postMessage({
+    channel: CHANNEL, type: 'SET_LANG', lang: langSel.value
   }, TARGET);
 }
 
@@ -475,15 +500,22 @@ window.addEventListener('message', function (e) {
   if (m.type === 'READY') {
     ready = true;
     btn.disabled = false;
+    setlangBtn.disabled = false;
     inject();
   } else if (m.type === 'ACK') {
-    statusEl.textContent = '✓ 注入成功：' + m.meta.units + ' 件 / ' + m.meta.kinds + ' 种（账号 ' + m.meta.account + '）';
+    var l = m.meta.lang ? ' · 语言 ' + m.meta.lang : '';
+    statusEl.textContent = '✓ 注入成功：' + m.meta.units + ' 件 / ' + m.meta.kinds + ' 种（账号 ' + m.meta.account + '）' + l;
   } else if (m.type === 'ERROR') {
     statusEl.textContent = '✗ 注入失败：' + m.error;
+  } else if (m.type === 'LANG_CHANGED') {
+    /* 用户在面板内切了语言，父页面收到通知 */
+    langSel.value = m.lang;
+    statusEl.textContent = '面板内切换语言 → ' + m.lang;
   }
 });
 
 btn.addEventListener('click', inject);
+setlangBtn.addEventListener('click', setLang);
 </script>
 </body>
 </html>

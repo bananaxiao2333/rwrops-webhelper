@@ -76,7 +76,22 @@
 1. **JSON 文本**：快照 `.json` 文件的完整内容（字符串）。
 2. **CSV 文本**：快照 `.csv` 文件的完整内容（字符串），自动识别格式。
 3. **对象**：已经 `JSON.parse` 过的快照对象（含 `items` 数组）。也支持 `{ data: ... }` 包装。
-4. **远程 URL**：`{ url: "https://…/stash.json" }`，面板自己去 fetch（**该地址必须允许 CORS**）。
+4. **ArrayBuffer / Uint8Array（Transferable）**：UTF-8 编码后的快照字节，通过 postMessage 第三参移交，零拷贝。适合大快照。
+5. **远程 URL**：`{ url: "https://…/stash.json" }`，面板自己去 fetch（**该地址必须允许 CORS**）。
+
+### 用 Transferable 传递（零拷贝）
+
+```js
+const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+const buffer = bytes.buffer;
+iframe.contentWindow.postMessage({
+  channel: 'rwrops:stash', type: 'INJECT',
+  lang: 'cn',                 // 可选：指定面板显示语言
+  payload: buffer
+}, targetOrigin, [buffer]);   // ← 第三参移交 buffer 所有权
+```
+
+移交后父页面不能再访问该 buffer；面板侧解码成文本再解析，格式、校验逻辑与文本方式完全一致。
 
 示例：
 
@@ -97,12 +112,24 @@ RWROPS_STASH.inject({ url: "https://cdn.example.com/stash.json" });
 |---|---|---|
 | 面板 → 容器 | `READY` | 桥接就绪（安装后自动发一次；收到 `PING` 也会回） |
 | 容器 → 面板 | `PING` | 探测就绪 |
-| 容器 → 面板 | `INJECT` | 注入数据，携带 `payload`、可选 `requestId` |
+| 容器 → 面板 | `INJECT` | 注入数据，携带 `payload`、可选 `lang` 和 `requestId` |
+| 容器 → 面板 | `SET_LANG` | 切换面板语言，携带 `lang`（如 `cn` / `en`） |
 | 容器 → 面板 | `CLEAR` | 关闭面板并清空数据 |
-| 面板 → 容器 | `ACK` | 注入成功，回传 `requestId` 和摘要 `meta` |
+| 面板 → 容器 | `ACK` | 注入成功，回传 `requestId` 和摘要 `meta`（含 `lang`） |
 | 面板 → 容器 | `ERROR` | 解析失败，回传 `requestId` 和 `error` |
+| 面板 → 容器 | `LANG_CHANGED` | 用户在面板内切换了语言，回传 `lang` |
 
 所有消息都带 `channel: "rwrops:stash"`。
+
+## 四·补、语言控制
+
+三种方式，按场景选：
+
+1. **注入时指定**：`INJECT` 消息带 `lang: "cn"`，或 payload 用 `{ data: 快照, lang: "cn" }`。面板应用后 `ACK.meta.lang` 会回传确认。
+2. **单独切换**：容器随时发 `{ type: "SET_LANG", lang: "de" }`；同源时也可 `iframe.contentWindow.RWROPS_STASH.setLang("de")`。
+3. **面板内切换 / 同步回容器**：面板工具栏有语言下拉，用户切换后会发 `LANG_CHANGED`，容器监听它即可保持两边一致。
+
+语言值用站点的 locale 代码：`en / cn / de / ru / es / fr`（以及数据包里的其他语言）。切换只影响 UI 文案和道具名翻译，不影响数据本身。
 
 ## 五、快照数据格式
 

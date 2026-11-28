@@ -748,15 +748,26 @@ export default function App() {
   /* ── Stash injection bridge ──
    * A host page embedding this app in an <iframe> can push a stash snapshot
    * after load. The bridge also exposes window.RWROPS_STASH for same-origin
-   * parents. Incoming snapshots open the overview panel; CLEAR closes it. */
+   * parents. Incoming snapshots open the overview panel; CLEAR closes it.
+   * Language may ride with the snapshot (injectedLang) or be set via SET_LANG. */
+  const stashBridgeRef = useRef(null);
+  const setLangRef = useRef(setLang);
+  useEffect(() => { setLangRef.current = setLang; }, [setLang]);
   useEffect(() => {
-    const bridge = createStashBridge({});
+    const bridge = createStashBridge({
+      onLangChange: (lang) => setLangRef.current(lang),
+    });
+    stashBridgeRef.current = bridge;
     const unsub = bridge.subscribe((snapshot) => {
+      if (snapshot?.injectedLang) setLangRef.current(snapshot.injectedLang);
       setInjectedStash(snapshot);
       if (snapshot) setStashedAt(new Date().toLocaleString());
     });
-    return () => { unsub(); bridge.destroy(); };
+    return () => { unsub(); bridge.destroy(); stashBridgeRef.current = null; };
   }, []);
+
+  /* User switched language inside the page → tell the host so it can sync. */
+  const notifyLangChanged = (lang) => stashBridgeRef.current?.api?.notifyLangChanged?.(lang);
 
   /* Send a snapshot's items into the stall generator and open that tool. */
   const importStashToStall = (rawItems) => {
@@ -891,6 +902,7 @@ export default function App() {
             injectedAt={stashedAt}
             embedded
             navigateToStall={importStashToStall}
+            onLangChange={notifyLangChanged}
           />
         ) : (
           <div style={{
@@ -1110,6 +1122,7 @@ export default function App() {
             injectedAt={stashedAt}
             onClose={() => setInjectedStash(null)}
             navigateToStall={importStashToStall}
+            onLangChange={notifyLangChanged}
           />
         </Suspense>
       )}

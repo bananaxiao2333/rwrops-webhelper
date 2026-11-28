@@ -60,9 +60,9 @@ function MetaCell({ label, value, accent }) {
   );
 }
 
-export default function StashPanel({ snapshot, injectedAt, onClose, navigateToStall, embedded = false }) {
+export default function StashPanel({ snapshot, injectedAt, onClose, navigateToStall, onLangChange, embedded = false }) {
   const { data } = useData();
-  const { t, translate } = useI18n();
+  const { t, translate, lang, languages, setLang } = useI18n();
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("");
   const [sort, setSort] = useState("qty");
@@ -120,6 +120,12 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
   const totalValue = useMemo(() => rows.reduce((n, r) => n + r.price * r.amount, 0), [rows]);
   const meta = snapshot?.meta || {};
   const M = typeof window !== "undefined" && window.innerWidth <= 768;
+
+  const handleLang = (next) => {
+    if (!next || next === lang) return;
+    setLang(next);
+    onLangChange?.(next);
+  };
 
   const doImport = () => {
     if (!snapshot || !navigateToStall) return;
@@ -219,6 +225,20 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
               </button>
             ))}
           </div>
+          {/* Language switch — live, and announced to the host page. */}
+          {languages?.length > 0 && (
+            <select
+              value={lang}
+              onChange={(e) => handleLang(e.target.value)}
+              aria-label={t("stash_panel_language")}
+              title={t("stash_panel_language")}
+              style={{ padding: "7px 9px", background: "var(--bg-base)", border: "1px solid var(--border-mid)", color: "var(--text-secondary)", cursor: "pointer", fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)" }}
+            >
+              {languages.map((l) => (
+                <option key={l.locale} value={l.locale}>{l.name || l.locale}</option>
+              ))}
+            </select>
+          )}
           {navigateToStall && (
             <button type="button" onClick={doImport} disabled={!rows.length}
               title={t("stash_panel_to_stall")}

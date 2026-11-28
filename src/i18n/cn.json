@@ -1104,5 +1104,6 @@
   "stash_panel_injected": "快照已更新",
   "stash_panel_open_detail": "查看详情",
   "stash_panel_detail_close": "关闭详情",
-  "stash_panel_detail_hint": "点击任意物品查看完整数据"
+  "stash_panel_detail_hint": "点击任意物品查看完整数据",
+  "stash_panel_language": "语言"
 }

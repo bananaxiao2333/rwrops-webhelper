@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import {
   STASH_CHANNEL,
+  STASH_VERSION,
   normalizePayload,
   resolveSnapshot,
   resolveAllowedOrigins,
+  extractLang,
   isTrustedSource,
   createStashBridge,
 } from "./stashBridge.js";
@@ -92,7 +94,7 @@ const bridge = createStashBridge({ win, parent: win.parent, allowedOrigins: ["ht
 await new Promise((r) => setTimeout(r, 5)); // let the READY timer fire
 const ready = win.__sent.find((m) => m.type === "READY");
 assert.equal(ready.channel, STASH_CHANNEL);
-assert.equal(ready.version, 1);
+assert.equal(ready.version, STASH_VERSION);
 
 let received = null;
 const unsub = bridge.subscribe((s) => { received = s; });
@@ -124,5 +126,54 @@ bridge.destroy();
 assert.equal(win.RWROPS_STASH, undefined);
 assert.equal(win.__listeners.message.length, 0);
 console.log("stashBridge: bridge lifecycle ok");
+
+/* ── Transferable (ArrayBuffer) + language ── */
+assert.equal(STASH_VERSION, 2);
+assert.equal(normalizePayload(new TextEncoder().encode("{}")).kind, "buffer");
+assert.equal(normalizePayload(new TextEncoder().encode("{}").buffer).kind, "buffer");
+const fromBuffer = await resolveSnapshot(new TextEncoder().encode(JSON.stringify(SNAP)).buffer);
+assert.equal(fromBuffer.snapshot.meta.account, "ACCUTRON3");
+assert.equal(extractLang({ data: SNAP, lang: "cn" }), "cn");
+assert.equal(extractLang(SNAP, "ru"), "ru");
+assert.equal(extractLang(SNAP), null);
+console.log("stashBridge: transferable + lang extraction ok");
+
+{
+  const win = fakeWin();
+  const langs = [];
+  const bridge = createStashBridge({
+    win, parent: win.parent, allowedOrigins: ["https://parent.example"],
+    onLangChange: (l) => langs.push(l),
+  });
+  await new Promise((r) => setTimeout(r, 5));
+  let got = null;
+  bridge.subscribe((s) => { got = s; });
+
+  // Transferable buffer with a language hint on the wrapper.
+  const buf = new TextEncoder().encode(JSON.stringify(SNAP)).buffer;
+  win.__listeners.message[0]({
+    data: { channel: STASH_CHANNEL, type: "INJECT", requestId: "buf-1", payload: buf, lang: "cn" },
+    origin: "https://parent.example", source: win.parent,
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(got?.injectedLang, "cn");
+  assert.equal(got?.meta.account, "ACCUTRON3");
+  const ack = win.__sent.find((m) => m.type === "ACK" && m.requestId === "buf-1");
+  assert.equal(ack.meta.lang, "cn");
+
+  // Host switches language via SET_LANG.
+  win.__listeners.message[0]({
+    data: { channel: STASH_CHANNEL, type: "SET_LANG", lang: "de" },
+    origin: "https://parent.example", source: win.parent,
+  });
+  assert.deepEqual(langs, ["de"]);
+
+  // Page announces its own change back to the host.
+  bridge.api.notifyLangChanged("fr");
+  assert.ok(win.__sent.some((m) => m.type === "LANG_CHANGED" && m.lang === "fr"));
+
+  bridge.destroy();
+  console.log("stashBridge: injected lang + SET_LANG + LANG_CHANGED ok");
+}
 
 console.log("stashBridge: all tests passed");
