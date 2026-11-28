@@ -1081,7 +1081,7 @@
   "tools_stall_stash_price": "单价",
   "tools_stall_stash_close": "关闭",
   "stash_panel_title": "仓库详情",
-  "stash_panel_subtitle": "来自容器注入的快照",
+  "stash_panel_subtitle": "来自仓库快照导出文件",
   "stash_panel_close": "关闭",
   "stash_panel_search": "搜索道具…",
   "stash_panel_sort_qty": "数量",
@@ -1105,5 +1105,16 @@
   "stash_panel_open_detail": "查看详情",
   "stash_panel_detail_close": "关闭详情",
   "stash_panel_detail_hint": "点击任意物品查看完整数据",
-  "stash_panel_language": "语言"
+  "stash_panel_language": "语言",
+  "tools_stash": "仓库查看器",
+  "tools_stash_desc": "上传仓库快照（JSON / CSV），直接查看账号、服务器、物品清单与价格；点击物品还能看完整详情。",
+  "tools_stash_viewer_title": "仓库查看器",
+  "tools_stash_viewer_hint": "选择或拖入一个仓库快照文件",
+  "tools_stash_viewer_pick": "选择 JSON / CSV 文件",
+  "tools_stash_viewer_drop": "拖入文件，或点击选择",
+  "tools_stash_viewer_formats": "支持 .json · .csv",
+  "tools_stash_viewer_error": "无法读取该文件，请确认是仓库快照的 JSON 或 CSV",
+  "tools_stash_viewer_clear": "清空",
+  "tools_stash_viewer_change": "换一个文件",
+  "tools_stash_viewer_parse": "正在解析…"
 }

@@ -25,4 +25,11 @@ export const TOOLS = [
     icon: "ph:cube-focus",
     path: "/tools/showcase",
   },
+  {
+    id: "stash",
+    labelKey: "tools_stash",
+    descKey: "tools_stash_desc",
+    icon: "ph:package-open",
+    path: "/tools/stash",
+  },
 ];

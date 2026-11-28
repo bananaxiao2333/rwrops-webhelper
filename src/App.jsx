@@ -23,6 +23,7 @@ const StashPanel = lazy(() => import("./StashPanel.jsx"));
  * html2canvas; DocsPage pulls in the 1.9MB base64 image map. */
 const ToolsListPage = lazy(() => import("./tools/ToolsListPage.jsx"));
 const StallGenerator = lazy(() => import("./tools/StallGenerator.jsx"));
+const StashViewer = lazy(() => import("./tools/StashViewer.jsx"));
 const MetaGen = lazy(() => import("./tools/MetaGen.jsx"));
 const Showcase = lazy(() => import("./tools/Showcase.jsx"));
 const ExchangeRollModal = lazy(() => import("./detail_visual/ExchangeRollModal"));
@@ -1086,6 +1087,10 @@ export default function App() {
            ) : isTools && toolsSlug === "stall" ? (
             <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
               <StallGenerator />
+            </Suspense>
+           ) : isTools && toolsSlug === "stash" ? (
+            <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
+              <StashViewer />
             </Suspense>
            ) : isTools && toolsSlug === "metagen" ? (
             <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>

@@ -60,7 +60,7 @@ function MetaCell({ label, value, accent }) {
   );
 }
 
-export default function StashPanel({ snapshot, injectedAt, onClose, navigateToStall, onLangChange, embedded = false }) {
+export default function StashPanel({ snapshot, injectedAt, onClose, navigateToStall, onLangChange, toolbarExtra, onClear, embedded = false }) {
   const { data } = useData();
   const { t, translate, lang, languages, setLang } = useI18n();
   const [query, setQuery] = useState("");
@@ -179,6 +179,12 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
               {injectedAt && ` · ${injectedAt}`}
             </div>
           </div>
+          {onClear && (
+            <button type="button" onClick={onClear} aria-label={t("tools_stash_viewer_change")}
+              style={{ background: "transparent", border: "1px solid var(--border-mid)", color: "var(--text-muted)", cursor: "pointer", fontSize: "var(--font-xs)", padding: "6px 12px", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
+              {t("tools_stash_viewer_change")}
+            </button>
+          )}
           {!embedded && (
             <button type="button" onClick={onClose} aria-label={t("stash_panel_close")}
               style={{ background: "transparent", border: "1px solid var(--border-mid)", color: "var(--text-muted)", cursor: "pointer", fontSize: "var(--font-base)", padding: "5px 11px" }}>
@@ -246,6 +252,7 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
               {t("stash_panel_to_stall")}
             </button>
           )}
+          {toolbarExtra}
         </div>
 
         {/* Category tabs */}

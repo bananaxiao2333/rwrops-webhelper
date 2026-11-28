@@ -989,7 +989,7 @@
   "tools_stall_stash_price": "Price",
   "tools_stall_stash_close": "Close",
   "stash_panel_title": "Stash Overview",
-  "stash_panel_subtitle": "Snapshot pushed by the host page",
+  "stash_panel_subtitle": "Snapshot loaded from a stash export",
   "stash_panel_close": "Close",
   "stash_panel_search": "Search items…",
   "stash_panel_sort_qty": "Qty",
@@ -1013,5 +1013,16 @@
   "stash_panel_open_detail": "View details",
   "stash_panel_detail_close": "Close details",
   "stash_panel_detail_hint": "Click any item to view full data",
-  "stash_panel_language": "Language"
+  "stash_panel_language": "Language",
+  "tools_stash": "STASH VIEWER",
+  "tools_stash_desc": "Upload a stash snapshot (JSON / CSV) to inspect account, server, item list and prices — click any item for full details.",
+  "tools_stash_viewer_title": "Stash Viewer",
+  "tools_stash_viewer_hint": "Choose or drop a stash snapshot file",
+  "tools_stash_viewer_pick": "Choose JSON / CSV file",
+  "tools_stash_viewer_drop": "Drop a file here, or click to choose",
+  "tools_stash_viewer_formats": "Supports .json · .csv",
+  "tools_stash_viewer_error": "Could not read this file — please use a stash snapshot JSON or CSV",
+  "tools_stash_viewer_clear": "Clear",
+  "tools_stash_viewer_change": "Change file",
+  "tools_stash_viewer_parse": "Parsing…"
 }
