@@ -7,8 +7,9 @@ export const visualizationExportData = [
     fieldCount: 14,
     fields: [
       { path: "weapon.projectile_result_kill_probability", label: "Kill Prob", type: "number", precision: 3 },
-      { path: "weapon.projectile_result_kill_decay_start_time", label: "Decay Start", type: "number", precision: 3 },
-      { path: "weapon.projectile_result_kill_decay_end_time", label: "Decay End", type: "number", precision: 3 },
+      // Stored as seconds; exported as metres via derive (see MetaGen applyDerive).
+      { path: "weapon.projectile_result_kill_decay_start_time", label: "Decay Start (m)", type: "number", precision: 0, derive: "decayDistance" },
+      { path: "weapon.projectile_result_kill_decay_end_time", label: "Decay End (m)", type: "number", precision: 0, derive: "decayDistance" },
       { path: "weapon.retrigger_time", label: "Fire Rate", type: "number", precision: 3 },
       { path: "weapon.magazine_size", label: "Magazine", type: "number", precision: 0 },
       { path: "weapon.projectile_speed", label: "Muzzle Vel", type: "number", precision: 0 },

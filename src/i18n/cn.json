@@ -970,6 +970,8 @@
   "Kill Prob": "击杀概率",
   "Decay Start": "衰减起点",
   "Decay End": "衰减终点",
+  "Decay Start (m)": "衰减起点(米)",
+  "Decay End (m)": "衰减终点(米)",
   "Fire Rate": "射速",
   "Magazine": "弹匣",
   "Muzzle Vel": "初速",

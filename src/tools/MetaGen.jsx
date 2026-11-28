@@ -102,6 +102,23 @@ function resolveFieldValue(entity, path) {
 }
 
 /**
+ * Some exported fields need a unit conversion rather than the raw value.
+ * Decay start/end are stored in seconds, but players read them as metres,
+ * so distance = projectile_speed × time (same rule the gun chart uses).
+ * Returns undefined when the speed is unusable, so the caller skips the field
+ * instead of exporting a number in the wrong unit.
+ */
+function applyDerive(val, field, entity) {
+  if (!field?.derive || val === null || val === undefined) return val;
+  if (field.derive === "decayDistance") {
+    const speed = resolveFieldValue(entity, "weapon.projectile_speed");
+    if (typeof speed !== "number" || speed <= 0) return undefined;
+    return speed * val;
+  }
+  return val;
+}
+
+/**
  * Resolve a display name for an entity.
  * Priority: 1) data.language[lang].texts lookup by entityKey,
  *           2) entity.name via translate,
@@ -831,7 +848,7 @@ function renderEntityPreview(entity, entityKey, template, translateFn, langData)
   const parts = [];
 
   for (const field of enabledFields) {
-    const val = resolveFieldValue(entity, field.path);
+    const val = applyDerive(resolveFieldValue(entity, field.path), field, entity);
     if (val === undefined || val === null) continue;
 
     // Conditional check
@@ -1201,7 +1218,7 @@ function ExportPanel({ template, data, customEntries, isMobile, onExportConfig, 
           const name = resolveEntityName(match.entity, match.key, translate, langData);
 
           for (const field of enabledFields) {
-            const val = resolveFieldValue(match.entity, field.path);
+            const val = applyDerive(resolveFieldValue(match.entity, field.path), field, match.entity);
             if (val === undefined || val === null) continue;
 
             const cm = field.condMode || "always";
