@@ -14,6 +14,8 @@ import { TOOLS } from "./tools/registry.js";
 import { tourSeen } from "./tourState.js";
 import { useDialogA11y } from "./useDialogA11y.js";
 import RouteA11y from "./RouteA11y.jsx";
+import { createStashBridge } from "./stashBridge.js";
+const StashPanel = lazy(() => import("./StashPanel.jsx"));
 
 /* Route-level code splitting. Everything behind a route or an on-demand modal
  * is lazy so the first screen only ships the shell. Detail pulls in the whole
@@ -721,6 +723,9 @@ export default function App() {
   const [rollItem, setRollItem] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  /* Host-injected stash snapshot (iframe postMessage / global API). */
+  const [injectedStash, setInjectedStash] = useState(null);
+  const [stashedAt, setStashedAt] = useState("");
   const [articleMetas, setArticleMetas] = useState({});
   const isMobile = useIsMobile();
   useTheme();
@@ -739,6 +744,34 @@ export default function App() {
   const activeDocSlug = isDocs ? (segmentsList[1] || "").split("?")[0] || null : null;
   const toolsSlug = isTools ? (segmentsList[1] || null) : null;
   const itemKey = isParams ? segmentsList[2] || null : null;
+
+  /* ── Stash injection bridge ──
+   * A host page embedding this app in an <iframe> can push a stash snapshot
+   * after load. The bridge also exposes window.RWROPS_STASH for same-origin
+   * parents. Incoming snapshots open the overview panel; CLEAR closes it. */
+  useEffect(() => {
+    const bridge = createStashBridge({});
+    const unsub = bridge.subscribe((snapshot) => {
+      setInjectedStash(snapshot);
+      if (snapshot) setStashedAt(new Date().toLocaleString());
+    });
+    return () => { unsub(); bridge.destroy(); };
+  }, []);
+
+  /* Send a snapshot's items into the stall generator and open that tool. */
+  const importStashToStall = (rawItems) => {
+    try {
+      const prev = JSON.parse(localStorage.getItem("rwrops_stall_v2") || "{}") || {};
+      localStorage.setItem("rwrops_stall_v2", JSON.stringify({
+        title: prev.title || "",
+        subtitle: prev.subtitle || "",
+        rawItems,
+        pc: prev.pc || {},
+      }));
+    } catch { /* localStorage may be unavailable; the panel stays open */ }
+    setInjectedStash(null);
+    navigate("/tools/stall");
+  };
 
   // Global search keyboard shortcut
   useEffect(() => {
@@ -842,7 +875,38 @@ export default function App() {
   // bar and route focus management below. Render it through the normal layout
   // instead so every route gets the same document title and keyboard context.
   const isShowcase = sectionEnabled("tools") && isTools && toolsSlug === "showcase";
-  const viewName = isHome ? t("omni_parser") : isDocs ? t("nav_docs") : isTools ? t("nav_tools") : (itemKey ? itemKey.toUpperCase() : activeType ? t(activeType) : "");
+  const isStash = activeSection === "stash";
+  const viewName = isStash ? t("stash_panel_title") : isHome ? t("omni_parser") : isDocs ? t("nav_docs") : isTools ? t("nav_tools") : (itemKey ? itemKey.toUpperCase() : activeType ? t(activeType) : "");
+
+  /* ── Immersive stash route ──
+   * A dedicated full-screen page for embedding: no status bar, no sidebar,
+   * no footer. A host loads /stash and pushes data via the bridge; until it
+   * arrives we show a quiet waiting state. */
+  if (isStash) {
+    return (
+      <Suspense fallback={null}>
+        {injectedStash ? (
+          <StashPanel
+            snapshot={injectedStash}
+            injectedAt={stashedAt}
+            embedded
+            navigateToStall={importStashToStall}
+          />
+        ) : (
+          <div style={{
+            height: "100vh", display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 14,
+            background: "var(--bg-deep)", color: "var(--text-muted)",
+            fontFamily: "var(--font-mono)", textAlign: "center", padding: 24,
+          }}>
+            <Icon aria-hidden="true" icon="ph:package-open" width={48} height={48} style={{ color: "var(--accent)", opacity: 0.6 }} />
+            <div style={{ color: "var(--text-primary)", fontSize: "var(--font-md)", fontWeight: 600 }}>{t("stash_panel_live")}</div>
+            <div style={{ fontSize: "var(--font-sm)", maxWidth: 460 }}>{t("stash_panel_live_hint")}</div>
+          </div>
+        )}
+      </Suspense>
+    );
+  }
 
   return (
     <ShareProvider>
@@ -1036,6 +1100,18 @@ export default function App() {
           languages={languages}
           onSelect={(locale) => { setLang(locale); setShowLangModal(false); }}
         />
+      )}
+
+      {/* ── Host-injected stash overview ── */}
+      {injectedStash && (
+        <Suspense fallback={null}>
+          <StashPanel
+            snapshot={injectedStash}
+            injectedAt={stashedAt}
+            onClose={() => setInjectedStash(null)}
+            navigateToStall={importStashToStall}
+          />
+        </Suspense>
       )}
 
       {/* ── Guided tour ── (remount on open so it always restarts at step 1) */}
