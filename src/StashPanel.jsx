@@ -10,6 +10,7 @@ import { useItemIcon } from "./assetLoader.jsx";
 import { ITEM_CLASS_TO_TYPE, makeStallKey } from "./stashImport.js";
 import { useData } from "./DataContext.jsx";
 import { useI18n } from "./i18n.jsx";
+import Detail from "./Detail.jsx";
 
 /* Aspect-ratio-preserving thumbnail. html2canvas ignores object-fit, so we
  * hand it explicit measured dimensions instead of a fixed 64×64 box. */
@@ -65,15 +66,19 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("");
   const [sort, setSort] = useState("qty");
+  const [detailItem, setDetailItem] = useState(null); // { item, type }
   const dialogRef = useRef(null);
 
   useEffect(() => {
-    if (!onClose) return;
-    dialogRef.current?.focus?.();
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (detailItem) setDetailItem(null);       // close the topmost dialog first
+      else if (onClose) onClose();
+    };
     document.addEventListener("keydown", onKey);
+    if (!onClose || embedded) dialogRef.current?.focus?.();
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, embedded, detailItem]);
 
   const rows = useMemo(() => {
     if (!snapshot) return [];
@@ -131,6 +136,7 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
   };
 
   return (
+    <>
     <div
       onClick={embedded ? undefined : onClose}
       style={embedded
@@ -244,23 +250,39 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
             <div style={{ color: "var(--text-muted)", fontSize: "var(--font-sm)", textAlign: "center", padding: "48px 0" }}>{t("stash_panel_empty")}</div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${M ? 132 : 152}px, 1fr))`, gap: M ? 8 : 12 }}>
-              {visible.map((r) => (
-                <div key={r.key} style={{
-                  display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
-                  background: "var(--bg-base)", border: "1px solid var(--border-subtle)",
-                  padding: "10px 8px", gap: 4, minWidth: 0,
-                }}>
-                  <div style={{ height: M ? 44 : 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Thumb item={r.game} size={M ? 44 : 52} />
+              {visible.map((r) => {
+                const canOpen = !!r.game; // full details exist only for matched game data
+                return (
+                  <div
+                    key={r.key}
+                    role={canOpen ? "button" : undefined}
+                    tabIndex={canOpen ? 0 : undefined}
+                    aria-label={canOpen ? `${t("stash_panel_open_detail")}: ${r.name}` : undefined}
+                    title={canOpen ? t("stash_panel_open_detail") : undefined}
+                    onClick={canOpen ? () => setDetailItem({ item: r.game, type: r.type }) : undefined}
+                    onKeyDown={canOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetailItem({ item: r.game, type: r.type }); } } : undefined}
+                    style={{
+                      display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
+                      background: "var(--bg-base)", border: "1px solid var(--border-subtle)",
+                      padding: "10px 8px", gap: 4, minWidth: 0,
+                      cursor: canOpen ? "pointer" : "default",
+                      transition: "border-color var(--dur-fast) ease, background var(--dur-fast) ease",
+                    }}
+                    onMouseEnter={canOpen ? (e) => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.background = "var(--accent-subtle)"; } : undefined}
+                    onMouseLeave={canOpen ? (e) => { e.currentTarget.style.borderColor = "var(--border-subtle)"; e.currentTarget.style.background = "var(--bg-base)"; } : undefined}
+                  >
+                    <div style={{ height: M ? 44 : 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Thumb item={r.game} size={M ? 44 : 52} />
+                    </div>
+                    <div title={r.name} style={{ width: "100%", color: "var(--text-primary)", fontSize: "var(--font-sm)", fontWeight: 600, lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{r.name}</div>
+                    <div style={{ width: "100%", color: "var(--text-muted)", fontSize: "var(--font-xxs)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.key}</div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 4 }}>
+                      <span style={{ color: "var(--accent)", fontSize: "var(--font-sm)", fontWeight: 700 }}>×{r.amount}</span>
+                      <span style={{ color: "var(--text-secondary)", fontSize: "var(--font-xs)" }}>{r.price ? r.price.toLocaleString() : "—"}</span>
+                    </div>
                   </div>
-                  <div title={r.name} style={{ width: "100%", color: "var(--text-primary)", fontSize: "var(--font-sm)", fontWeight: 600, lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{r.name}</div>
-                  <div style={{ width: "100%", color: "var(--text-muted)", fontSize: "var(--font-xxs)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.key}</div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 4 }}>
-                    <span style={{ color: "var(--accent)", fontSize: "var(--font-sm)", fontWeight: 700 }}>×{r.amount}</span>
-                    <span style={{ color: "var(--text-secondary)", fontSize: "var(--font-xs)" }}>{r.price ? r.price.toLocaleString() : "—"}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -272,5 +294,27 @@ export default function StashPanel({ snapshot, injectedAt, onClose, navigateToSt
         </div>
       </div>
     </div>
+
+    {/* ── Full item detail dialog (reuses the site's Detail component) ── */}
+    {detailItem && (
+      <div
+        onClick={() => setDetailItem(null)}
+        style={{ position: "fixed", inset: 0, zIndex: 320, background: "var(--bg-deep)", display: "flex", flexDirection: "column", animation: "fade-in 0.15s ease both" }}
+      >
+        <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 12, padding: "10px 18px", borderBottom: "1px solid var(--border-mid)", background: "var(--bg-base)" }}>
+          <Icon aria-hidden="true" icon="ph:arrow-left" width={18} height={18} style={{ color: "var(--accent)" }} />
+          <span style={{ flex: 1, color: "var(--text-secondary)", fontSize: "var(--font-sm)", fontFamily: "var(--font-mono)" }}>{t("stash_panel_detail_hint")}</span>
+          <button type="button" onClick={() => setDetailItem(null)} aria-label={t("stash_panel_detail_close")}
+            style={{ padding: "6px 14px", background: "var(--accent)", border: "none", color: "var(--bg-deep)", cursor: "pointer", fontSize: "var(--font-sm)", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+            {t("stash_panel_detail_close")} ✕
+          </button>
+        </div>
+        <div role="dialog" aria-modal="true" aria-label={t("stash_panel_open_detail")} onClick={(e) => e.stopPropagation()}
+          style={{ flex: 1, overflow: "auto", background: "var(--bg-deep)" }}>
+          <Detail item={detailItem.item} type={detailItem.type} />
+        </div>
+      </div>
+    )}
+    </>
   );
 }

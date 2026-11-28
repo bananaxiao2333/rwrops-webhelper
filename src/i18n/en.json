@@ -1009,5 +1009,8 @@
   "stash_panel_source": "Source",
   "stash_panel_live": "Live injection",
   "stash_panel_live_hint": "Waiting for the host page to push a stash snapshot…",
-  "stash_panel_injected": "Snapshot updated"
+  "stash_panel_injected": "Snapshot updated",
+  "stash_panel_open_detail": "View details",
+  "stash_panel_detail_close": "Close details",
+  "stash_panel_detail_hint": "Click any item to view full data"
 }
