@@ -11,10 +11,23 @@ import { toStallItems } from "../stashImport.js";
 
 function Thumb({ item }) {
   const url = useItemIcon(item);
+  // Keep the source URL with the measured size; a stale measurement for a
+  // previous icon is therefore simply ignored, no effect needed.
+  const [measured, setMeasured] = useState(null);
+  const ready = measured && measured.url === url;
   return (
     <span style={{ width: 34, height: 34, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
       {url
-        ? <img crossOrigin="anonymous" src={url} alt="" style={{ width: 34, height: 34, objectFit: "contain", imageRendering: "pixelated" }} />
+        ? <img crossOrigin="anonymous" src={url} alt=""
+            onLoad={(e) => {
+              const el = e.currentTarget;
+              const nw = el.naturalWidth || 1, nh = el.naturalHeight || 1;
+              const s = Math.min(34 / nw, 34 / nh);
+              setMeasured({ url, w: Math.max(1, Math.round(nw * s)), h: Math.max(1, Math.round(nh * s)) });
+            }}
+            style={ready
+              ? { width: measured.w, height: measured.h, imageRendering: "pixelated", display: "block" }
+              : { maxWidth: 34, maxHeight: 34, width: "auto", height: "auto", imageRendering: "pixelated", display: "block" }} />
         : <span style={{ color: "var(--text-dim)", fontSize: 16, opacity: 0.35 }}>?</span>}
     </span>
   );

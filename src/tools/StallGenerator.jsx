@@ -35,11 +35,40 @@ function useIsMobile(bp = 768) {
   return m;
 }
 
-/* ── Item thumbnail ── */
+/* ── Item thumbnail ──
+ * RWR HUD textures are extremely tall (e.g. SCAR SSR is 83×268). Setting a
+ * fixed width/height with `object-fit: contain` looks right in the browser but
+ * html2canvas ignores `object-fit` and stretches the bitmap to fill the box —
+ * that is why exported PNGs had squat, distorted weapons. Compute the displayed
+ * width/height from the natural aspect ratio instead: identical in DOM and in
+ * the exported canvas, with no object-fit involved. */
 function ItemThumb({ item, size = 48 }) {
   const iconUrl = useItemIcon(item);
+  const [measured, setMeasured] = useState(null);
+
   if (!iconUrl) return <div style={{ width: size, height: size, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-dim)", fontSize: size * 0.35, opacity: 0.3 }}>?</div>;
-  return <img crossOrigin="anonymous" src={iconUrl} alt="" style={{ width: size, height: size, flexShrink: 0, objectFit: "contain", imageRendering: "pixelated" }} />;
+
+  const onLoad = (e) => {
+    const img = e.currentTarget;
+    const nw = img.naturalWidth || 1;
+    const nh = img.naturalHeight || 1;
+    const scale = Math.min(size / nw, size / nh);
+    setMeasured({ url: iconUrl, w: Math.max(1, Math.round(nw * scale)), h: Math.max(1, Math.round(nh * scale)) });
+  };
+
+  // Before load we use max constraints so the browser pays attention to the
+  // aspect ratio too; after load we hand html2canvas explicit dimensions.
+  const ready = measured && measured.url === iconUrl;
+  const style = ready
+    ? { width: measured.w, height: measured.h }
+    : { maxWidth: size, maxHeight: size, width: "auto", height: "auto" };
+
+  return (
+    <span style={{ width: size, height: size, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <img crossOrigin="anonymous" src={iconUrl} alt="" onLoad={onLoad}
+        style={{ ...style, objectFit: "contain", imageRendering: "pixelated", display: "block" }} />
+    </span>
+  );
 }
 
 /* ═══════════════════════════════════════════════════
@@ -159,7 +188,7 @@ export default function StallGenerator() {
         onclone: (clonedDoc) => {
           clonedDoc.querySelectorAll("input.preview-title, input.preview-subtitle").forEach(inp => {
             const div = clonedDoc.createElement("div");
-            div.textContent = inp.value || inp.placeholder || "";
+            div.textContent = inp.value || "";
             for (const s of inp.style) div.style[s] = inp.style[s];
             div.style.cssText = inp.style.cssText;
             inp.replaceWith(div);
@@ -284,7 +313,7 @@ export default function StallGenerator() {
         onclone: (clonedDoc) => {
           clonedDoc.querySelectorAll("input.preview-title, input.preview-subtitle").forEach(inp => {
             const div = clonedDoc.createElement("div");
-            div.textContent = inp.value || inp.placeholder || "";
+            div.textContent = inp.value || "";
             for (const s of inp.style) div.style[s] = inp.style[s];
             div.style.cssText = inp.style.cssText;
             inp.replaceWith(div);
@@ -319,10 +348,12 @@ export default function StallGenerator() {
   /* ── Derived ── */
   const M = isMobile;
   const hasForce = pc.forceWidth > 0;
+  const previewWidth = hasForce ? pc.forceWidth : 720;
   const previewStyle = {
     background: pc.bgColor, color: pc.fgColor, fontSize: pc.textSize,
-    maxWidth: hasForce ? pc.forceWidth : 720,
-    width: hasForce ? pc.forceWidth : "100%", minWidth: M ? 0 : 360,
+    width: previewWidth,
+    maxWidth: "100%",
+    minWidth: 0,
     fontFamily: "var(--font-mono)", padding: M ? "12px 8px" : "16px",
   };
   /* ── Responsive sizes ── */
@@ -386,57 +417,94 @@ export default function StallGenerator() {
 
       {/* ═══ PREVIEW ═══ */}
       <div style={{ flex: 1, overflow: "auto", padding: M ? "10px" : "16px 20px", display: "flex", justifyContent: "center" }}>
-        <div style={{ position: "relative" }}>
+        <div style={{ position: "relative", flex: "0 0 auto", width: previewWidth, maxWidth: "100%" }}>
           <div ref={pngRef} style={previewStyle}>
-          {pc.showTitle && (
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder={t("tools_stall_title_placeholder")}
-              className="preview-title"
-              style={{ background: "transparent", border: "none", outline: "none", color: "inherit", fontWeight: 700, fontSize: "1.6em", lineHeight: 1.3, fontFamily: "var(--font-display)", letterSpacing: "0.04em", width: "100%", padding: "0.15em 0 0 0", textAlign: pc.titleAlign, minHeight: M ? 40 : undefined }} />
+          {(pc.showTitle || pc.showSubtitle) && (
+            <div style={{
+              display: "flex", flexDirection: "column",
+              borderBottom: "1px solid rgba(128,128,128,0.16)",
+              paddingBottom: M ? 12 : 16, marginBottom: M ? 6 : 8,
+            }}>
+              {pc.showTitle && (
+                <input value={title} onChange={e => setTitle(e.target.value)} placeholder={t("tools_stall_title_placeholder")}
+                  className="preview-title"
+                  style={{ background: "transparent", border: "none", outline: "none", color: "inherit", fontWeight: 800, fontSize: "1.75em", lineHeight: 1.2, fontFamily: "var(--font-display)", letterSpacing: "-0.01em", width: "100%", padding: "0.1em 0 0 0", textAlign: pc.titleAlign, minHeight: M ? 40 : undefined }} />
+              )}
+              {pc.showSubtitle && (
+                <input value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder={t("tools_stall_subtitle_placeholder")}
+                  className="preview-subtitle"
+                  style={{ background: "transparent", border: "none", outline: "none", color: "#f59e0b", opacity: 0.85, fontSize: "0.82em", fontFamily: "var(--font-mono)", letterSpacing: "0.08em", textTransform: "uppercase", width: "100%", marginTop: 6, padding: 0, textAlign: pc.subtitleAlign, minHeight: M ? 32 : undefined }} />
+              )}
+            </div>
           )}
-          {pc.showSubtitle && (
-            <input value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder={t("tools_stall_subtitle_placeholder")}
-              className="preview-subtitle"
-              style={{ background: "transparent", border: "none", outline: "none", color: "inherit", opacity: 0.7, fontSize: "1em", fontFamily: "var(--font-mono)", width: "100%", marginTop: 4, padding: 0, textAlign: pc.subtitleAlign, minHeight: M ? 32 : undefined }} />
-          )}
-          {/* Items grid — vertical cards, center aligned */}
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: M ? 10 : 14, marginTop: (pc.showTitle || pc.showSubtitle) ? (M ? 12 : 16) : 0 }}>
+          {/* Items grid — compact catalogue cards, centered */}
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(auto-fill, minmax(${M ? 78 : 92}px, 1fr))`,
+            gap: M ? "10px 6px" : "16px 10px",
+            marginTop: (pc.showTitle || pc.showSubtitle) ? (M ? 18 : 24) : 0,
+            justifyItems: "center",
+          }}>
             {items.map((si) => {
               const realIdx = items.indexOf(si);
               const fp = Math.round(si.price * (1 - si.discount / 100));
+              const countBadge = pc.showQuantity && si.quantity > 1;
               return (
                 <div key={si.key} draggable
                   onDragStart={e => hDragStart(e, realIdx)} onDragOver={e => hDragOver(e, realIdx)}
                   onDragLeave={hDragLeave} onDrop={e => hDrop(e, realIdx)}
                   onClick={() => setEditing({ idx: realIdx, item: si })}
+                  title={si.key}
                   style={{
+                    position: "relative",
                     display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
-                    gap: M ? 2 : 3, padding: M ? "4px" : "6px",
-                    width: M ? 90 : 110,
+                    width: "100%", maxWidth: M ? 88 : 104,
+                    padding: M ? "6px 2px" : "8px 4px",
                     cursor: "grab", userSelect: "none",
                     opacity: dragIdx === realIdx ? 0.35 : 1,
-                    transition: "opacity var(--dur-fast) ease",
+                    transition: "opacity var(--dur-fast) ease, transform var(--dur-fast) ease",
                   }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = "none"; }}
                 >
-                  <ItemThumb item={si.item} size={M ? 56 : 64} />
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0, width: "100%", wordBreak: "break-word" }}>
-                    <span style={{ fontWeight: 600, fontSize: "0.82em", lineHeight: 1.2, fontFamily: "var(--font-display)" }}>{si.name}</span>
-                    {pc.showKey && <span style={{ fontSize: "0.55em", opacity: 0.4, fontFamily: "var(--font-mono)" }}>{si.id}</span>}
+                  {/* icon stage — fixed height so tall weapons align on a common baseline */}
+                  <div style={{ height: M ? 62 : 78, display: "flex", alignItems: "center", justifyContent: "center", width: "100%" }}>
+                    <ItemThumb item={si.item} size={M ? 62 : 78} />
+                  </div>
+                  {/* quantity badge */}
+                  {countBadge && (
+                    <span style={{
+                      position: "absolute", top: M ? 2 : 4, right: M ? 2 : 6,
+                      fontFamily: "var(--font-mono)", fontSize: "0.62em", fontWeight: 800,
+                      color: "#07080b", background: "#f59e0b",
+                      padding: "1px 5px", lineHeight: 1.4,
+                    }}>×{si.quantity}</span>
+                  )}
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, width: "100%", minWidth: 0, marginTop: M ? 4 : 6 }}>
+                    <span style={{
+                      fontWeight: 700, fontSize: "0.78em", lineHeight: 1.25,
+                      fontFamily: "var(--font-display)", letterSpacing: "-0.01em",
+                      width: "100%", overflow: "hidden", display: "-webkit-box",
+                      WebkitLineClamp: 2, WebkitBoxOrient: "vertical", wordBreak: "break-word",
+                    }}>{si.name}</span>
+                    {pc.showKey && <span style={{ fontSize: "0.55em", opacity: 0.38, fontFamily: "var(--font-mono)", width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{si.id}</span>}
                     {pc.showPrice && !pc.focusPrice && (
-                      <span style={{ fontSize: "0.68em", opacity: 0.75, lineHeight: 1.2, fontWeight: pc.boldPrice ? 700 : undefined }}>
-                        {pc.showQuantity && si.quantity > 1 && <span style={{ color: "#f59e0b" }}>×{si.quantity} </span>}
+                      <span style={{ fontSize: "0.72em", opacity: 0.85, lineHeight: 1.3, fontWeight: pc.boldPrice ? 700 : 600, fontFamily: "var(--font-mono)" }}>
                         RP {fmtPrice(si.price, pc.shortPrice)}
-                        {pc.showDiscount && si.discount > 0 && <span style={{ color: "#ef4444", marginLeft: 2 }}>-{si.discount}%</span>}
-                        {pc.showDiscount && si.discount > 0 && <span style={{ color: "#22c55e", marginLeft: 2 }}>→ {fmtPrice(fp, pc.shortPrice)}</span>}
+                        {pc.showDiscount && si.discount > 0 && <span style={{ color: "#ef4444", marginLeft: 3 }}>-{si.discount}%</span>}
+                        {pc.showDiscount && si.discount > 0 && <span style={{ color: "#22c55e", marginLeft: 3 }}>→{fmtPrice(fp, pc.shortPrice)}</span>}
                       </span>
                     )}
                     {pc.showPrice && pc.focusPrice && (
-                      <span style={{ fontSize: "1.1em", opacity: 0.9, lineHeight: 1.2, fontWeight: pc.boldPrice ? 800 : 700, fontFamily: "var(--font-display)", color: "#f59e0b" }}>
-                        {pc.showQuantity && si.quantity > 1 && <span style={{ fontWeight: 400 }}>×{si.quantity} </span>}
+                      <span style={{ fontSize: "1.15em", opacity: 0.95, lineHeight: 1.2, fontWeight: pc.boldPrice ? 800 : 700, fontFamily: "var(--font-display)", color: "#f59e0b" }}>
                         RP {fmtPrice(si.price, pc.shortPrice)}
                       </span>
                     )}
+                    {pc.showPrice && pc.focusPrice && countBadge && (
+                      <span style={{ fontSize: "0.7em", opacity: 0.75, fontFamily: "var(--font-mono)" }}>×{si.quantity}</span>
+                    )}
                     {pc.showPrice && pc.focusPrice && pc.showDiscount && si.discount > 0 && (
-                      <span style={{ fontSize: "0.68em", opacity: 0.75, fontWeight: pc.boldPrice ? 700 : undefined }}>
+                      <span style={{ fontSize: "0.68em", opacity: 0.8, fontWeight: pc.boldPrice ? 700 : undefined, fontFamily: "var(--font-mono)" }}>
                         <span style={{ color: "#ef4444" }}>-{si.discount}%</span>
                         <span style={{ color: "#22c55e", marginLeft: 4 }}>→ RP {fmtPrice(fp, pc.shortPrice)}</span>
                       </span>
@@ -446,11 +514,11 @@ export default function StallGenerator() {
               );
             })}
             {items.length === 0 && (
-              <div style={{ color: "inherit", opacity: 0.3, fontSize: "0.85em", padding: M ? "24px 0" : "20px 0", width: "100%", textAlign: "center" }}>{t("tools_stall_empty_short")}</div>
+              <div style={{ gridColumn: "1 / -1", color: "inherit", opacity: 0.3, fontSize: "0.85em", padding: M ? "24px 0" : "28px 0", textAlign: "center" }}>{t("tools_stall_empty_short")}</div>
             )}
           </div>
           {/* Timestamp watermark */}
-          <div style={{ marginTop: M ? 10 : 14, paddingTop: M ? 6 : 8, textAlign: "right", fontSize: "0.6em", opacity: 0.4, fontFamily: "var(--font-mono)" }}>
+          <div style={{ marginTop: M ? 14 : 20, paddingTop: M ? 8 : 10, borderTop: "1px solid currentColor", borderColor: "rgba(128,128,128,0.12)", textAlign: "right", fontSize: "0.62em", opacity: 0.45, fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}>
             {now(lang)}
           </div>
           </div>
