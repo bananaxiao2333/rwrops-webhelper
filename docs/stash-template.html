@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="cn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RWROPS · Stash Template</title>
+<!--
+  stash-template.html — 零依赖的本地仓库快照渲染模板
+  ------------------------------------------------------------------
+  · 单文件、可离线双击打开，不加载任何外部脚本/字体/CDN
+  · 视觉沿用 rwrops_webhelper 的设计 Token（深色 + 琥珀强调 + 等宽字体）
+  · 宿主程序调用 window.RWROPS_TEMPLATE.render(data) 传入快照即可渲染
+  · 支持 对象 / JSON文本 / CSV文本 / ArrayBuffer（Transferable）
+  · 内置 en/cn 词表，可切换；物品可点开详情；支持搜索/排序/分类
+  · 图标默认用类型占位符；宿主可用 setIconResolver 提供图片 URL/data URL
+-->
+<style>
+:root{
+  --bg-deep:#07080b; --bg-base:#0e1015; --bg-surface:#16181f; --bg-elevated:#1d2029;
+  --accent:#f5a623; --accent-dim:#c2851a; --accent-subtle:#2a2213;
+  --danger:#ef4455; --success:#22c59e;
+  --text-primary:#f4f6fa; --text-secondary:#b8c0d0; --text-muted:#858fa3; --text-dim:#5b6475;
+  --border-subtle:#232733; --border-mid:#303645; --border-heavy:#414a5e;
+  --font-xxs:11px; --font-xs:12px; --font-sm:14px; --font-base:15px;
+  --font-md:19px; --font-lg:24px; --font-xl:32px;
+  --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px; --space-xl:40px;
+  --font-display:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono","Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --dur-fast:150ms; --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg-deep);color:var(--text-primary);
+  font-family:var(--font-body,var(--font-display));font-size:var(--font-base)}
+button,input,select{font-family:var(--font-mono)}
+button{cursor:pointer}
+#root{height:100%;display:flex;flex-direction:column;overflow:hidden}
+
+/* header */
+.hdr{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--border-mid);flex-shrink:0;background:var(--bg-base)}
+.hdr .mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:2px solid var(--accent);color:var(--accent);font-family:var(--font-mono);font-weight:700;flex-shrink:0}
+.hdr .ttl{flex:1;min-width:0}
+.hdr .ttl b{display:block;color:var(--accent);font-size:var(--font-lg);font-family:var(--font-display);letter-spacing:.03em}
+.hdr .ttl span{display:block;color:var(--text-muted);font-size:var(--font-xs);margin-top:2px}
+.hdr .badge{color:var(--text-muted);font-size:var(--font-xs);border:1px solid var(--border-mid);padding:5px 9px;white-space:nowrap}
+
+/* meta strip */
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:16px 22px;background:var(--bg-base);border-bottom:1px solid var(--border-subtle);flex-shrink:0}
+.meta .cell{display:flex;flex-direction:column;gap:3px;min-width:0}
+.meta .cell i{font-style:normal;font-size:var(--font-xxs);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em}
+.meta .cell b{font-size:var(--font-base);color:var(--text-primary);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta .cell b.acc{color:var(--accent)}
+
+/* toolbar */
+.tools{display:flex;align-items:center;gap:10px;padding:12px 22px;border-bottom:1px solid var(--border-subtle);flex-wrap:wrap;flex-shrink:0}
+.tools input[type=search]{flex:1 1 180px;min-width:120px;background:var(--bg-base);border:1px solid var(--border-mid);color:var(--text-primary);padding:8px 12px;font-size:var(--font-sm);outline:none}
+.tools input[type=search]:focus{border-color:var(--accent)}
+.tools .grp{display:flex;gap:4px}
+.tools button,.tools select{padding:7px 11px;background:transparent;border:1px solid var(--border-mid);color:var(--text-secondary);font-size:var(--font-xs);white-space:nowrap}
+.tools button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg-deep);font-weight:700}
+.tools button:not([aria-pressed=true]):hover{border-color:var(--accent);color:var(--accent)}
+
+/* category tabs */
+.cats{display:flex;gap:6px;padding:10px 22px;overflow-x:auto;border-bottom:1px solid var(--border-subtle);flex-shrink:0}
+.cats button{padding:5px 12px;background:transparent;border:1px solid var(--border-mid);color:var(--text-secondary);font-size:var(--font-xs);white-space:nowrap}
+.cats button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg-deep);font-weight:700}
+
+/* grid */
+.body{flex:1;overflow:auto;padding:18px 22px;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--bg-base);border:1px solid var(--border-subtle);padding:10px 8px;gap:4px;transition:border-color var(--dur-fast) ease,background var(--dur-fast) ease}
+.card[data-clickable=true]{cursor:pointer}
+.card[data-clickable=true]:hover{border-color:var(--accent);background:var(--accent-subtle)}
+.card .thumb{height:52px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .thumb img{max-width:52px;max-height:52px;image-rendering:pixelated;display:block}
+.card .ph{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-mid);color:var(--text-dim);font-family:var(--font-mono);font-size:var(--font-xs)}
+.card .nm{width:100%;color:var(--text-primary);font-size:var(--font-sm);font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .ky{width:100%;color:var(--text-muted);font-size:var(--font-xxs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .rw{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:4px}
+.card .rw .q{color:var(--accent);font-size:var(--font-sm);font-weight:700}
+.card .rw .p{color:var(--text-secondary);font-size:var(--font-xs)}
+.empty{color:var(--text-muted);font-size:var(--font-sm);text-align:center;padding:48px 0;width:100%}
+
+/* footer */
+.ftr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 22px;border-top:1px solid var(--border-subtle);flex-shrink:0;color:var(--text-muted);font-size:var(--font-xs)}
+
+/* waiting state */
+.wait{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:var(--text-muted)}
+.wait .big{color:var(--accent);opacity:.6;font-family:var(--font-mono);font-size:44px}
+.wait b{color:var(--text-primary);font-size:var(--font-md)}
+
+/* detail modal */
+.mask{position:fixed;inset:0;z-index:50;background:var(--bg-deep);display:flex;flex-direction:column;animation:fade .15s ease both}
+.mask .bar{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--border-mid);background:var(--bg-base);flex-shrink:0}
+.mask .bar span{flex:1;color:var(--text-secondary);font-size:var(--font-sm)}
+.mask .bar button{padding:6px 14px;background:var(--accent);border:none;color:var(--bg-deep);font-weight:700;font-size:var(--font-sm)}
+.mask .scroll{flex:1;overflow:auto;padding:22px}
+.dwrap{max-width:760px;margin:0 auto}
+.dwrap h2{color:var(--accent);font-family:var(--font-display);font-size:var(--font-xl);margin:0 0 4px}
+.dwrap .sub{color:var(--text-muted);font-size:var(--font-sm);margin-bottom:22px}
+.dwrap h3{color:var(--text-secondary);font-size:var(--font-xs);letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--border-mid);padding-bottom:6px;margin:26px 0 10px}
+.rows{display:grid;grid-template-columns:minmax(140px,32%) 1fr;gap:0;border:1px solid var(--border-subtle)}
+.rows .r{display:contents}
+.rows .k,.rows .v{padding:8px 12px;border-bottom:1px solid var(--border-subtle);font-size:var(--font-sm);word-break:break-word}
+.rows .k{color:var(--text-muted);background:var(--bg-base);font-family:var(--font-mono)}
+.rows .v{color:var(--text-primary);font-family:var(--font-mono)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(max-width:768px){
+  .meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px}
+  .hdr{padding:12px 14px}.tools,.cats{padding-left:14px;padding-right:14px}
+  .body{padding:14px}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .ftr{padding:8px 14px}.rows{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+"use strict";
+
+/* ── i18n ─────────────────────────────────────────────────────────────── */
+var WORDS = {
+  en:{
+    title:"STASH OVERVIEW", subtitle:"Snapshot rendered locally by the template", source:"SOURCE",
+    waiting:"WAITING FOR DATA", waitingHint:"Call RWROPS_TEMPLATE.render(data) to display a snapshot.",
+    account:"Account", server:"Server", captured:"Captured", kinds:"Kinds", units:"Total units",
+    capacity:"Capacity", free:"Free slots", total:"Total value", search:"Search items…",
+    all:"All", empty:"No matching items", close:"Close details", details:"Details",
+    qty:"Qty", name:"Name", price:"Price", raw:"RAW SNAPSHOT FIELDS", type:"Type",
+    items:"items", live:"LIVE", lang:"Language"
+  },
+  cn:{
+    title:"仓库详情", subtitle:"由本地模板渲染的快照", source:"来源",
+    waiting:"等待数据", waitingHint:"调用 RWROPS_TEMPLATE.render(data) 显示仓库快照。",
+    account:"账号", server:"服务器", captured:"快照时间", kinds:"种类", units:"总件数",
+    capacity:"容量", free:"空位", total:"总价", search:"搜索道具…",
+    all:"全部", empty:"没有匹配的道具", close:"关闭详情", details:"详情",
+    qty:"数量", name:"名称", price:"价格", raw:"快照原始字段", type:"类型",
+    items:"件", live:"实时", lang:"语言"
+  }
+};
+var TYPE_LABEL = {en:{weapon:"Weapon",projectile:"Projectile",carry_item:"Carry item"},
+  cn:{weapon:"武器",projectile:"弹丸",carry_item:"携带物"}};
+var CLASS_TO_TYPE = {0:"weapon",1:"projectile",3:"carry_item"};
+
+/* ── state ────────────────────────────────────────────────────────────── */
+var state = {snapshot:null, lang:"cn", query:"", cat:"", sort:"qty", detail:null,
+  iconResolver:null, priceResolver:null};
+var listeners = {};
+var root = document.getElementById("root");
+
+function T(k){ return (WORDS[state.lang]||WORDS.en)[k] || (WORDS.en[k]||k); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+
+/* ── parsing (ported from stashImport.js, dependency-free) ────────────── */
+function detectFormat(text){
+  var s = String(text==null?"":text).replace(/^\uFEFF/,"").trim();
+  if(!s) return "unknown";
+  return (s[0]==="{"||s[0]==="[") ? "json" : "csv";
+}
+function parseCSV(text){
+  var s=String(text==null?"":text).replace(/^\uFEFF/,""), rows=[], row=[], field="", q=false, i;
+  for(i=0;i<s.length;i++){
+    var c=s[i];
+    if(q){ if(c==='"'){ if(s[i+1]==='"'){field+='"';i++;} else q=false; } else field+=c; continue; }
+    if(c==='"'){ q=true; continue; }
+    if(c===','){ row.push(field); field=""; continue; }
+    if(c==='\n'){ row.push(field); if(row.some(function(v){return v!=="";})) rows.push(row); row=[]; field=""; continue; }
+    if(c==='\r') continue;
+    field+=c;
+  }
+  row.push(field); if(row.some(function(v){return v!=="";})) rows.push(row);
+  if(!rows.length) return [];
+  var head=rows[0].map(function(h){return h.trim();});
+  return rows.slice(1).map(function(cells){
+    var o={}; head.forEach(function(h,idx){ if(h) o[h]=(cells[idx]==null?"":cells[idx]).trim(); }); return o;
+  });
+}
+var FIELDS = {
+  category:["类别","category"], name:["道具名称（英文）","道具名称(英文)","道具名称","name"],
+  amount:["数量","amount","quantity"], key:["游戏标识","key"],
+  itemClass:["道具类别编号","itemClass","item class"], resourceIndex:["资源编号","resourceIndex"],
+  account:["账号","account"], server:["服务器","server"], capturedLocal:["快照时间","capturedLocal"]
+};
+function pick(row,key){ for(var i=0;i<FIELDS[key].length;i++){ if(row[FIELDS[key][i]]!==undefined) return row[FIELDS[key][i]]; } return undefined; }
+function parseStash(text){
+  var fmt=detectFormat(text);
+  if(fmt==="unknown") throw new Error("EMPTY_FILE");
+  var meta={}, raw=[], warnings=[];
+  if(fmt==="json"){
+    var obj; try{ obj=JSON.parse(String(text).replace(/^\uFEFF/,"")); }catch(e){ throw new Error("INVALID_JSON"); }
+    if(Array.isArray(obj)) raw=obj;
+    else if(obj&&typeof obj==="object"){
+      meta={account:obj.account||"",server:obj.server||"",capturedLocal:obj.capturedLocal||"",capturedUtc:obj.capturedUtc||"",
+        totalItems:obj.totalItems||null,uniqueItems:obj.uniqueItems||null,capacity:obj.capacity||null,
+        freeSlots:obj.freeSlots||null,gameHash:obj.gameHash||""};
+      raw=Array.isArray(obj.items)?obj.items:[];
+    } else throw new Error("INVALID_JSON");
+  } else {
+    var rows=parseCSV(text); if(!rows.length) throw new Error("INVALID_CSV");
+    rows.forEach(function(row){
+      if(pick(row,"key")===undefined) return;
+      raw.push({key:pick(row,"key"),name:pick(row,"name"),category:pick(row,"category"),
+        amount:pick(row,"amount"),itemClass:pick(row,"itemClass"),resourceIndex:pick(row,"resourceIndex")});
+      if(!meta.account) meta={account:pick(row,"account")||"",server:pick(row,"server")||"",
+        capturedLocal:pick(row,"capturedLocal")||"",totalItems:null,uniqueItems:null,capacity:null,freeSlots:null,gameHash:""};
+    });
+  }
+  var items=[];
+  raw.forEach(function(r){
+    var key=String(r.key==null?"":r.key).trim(); if(!key){ warnings.push("SKIPPED_ROW"); return; }
+    var amt=Number(r.amount==null?1:r.amount), ic=Number(r.itemClass==null?0:r.itemClass);
+    items.push({key:key,name:String(r.name==null?key:r.name).trim(),category:String(r.category==null?"":r.category).trim(),
+      amount:isFinite(amt)&&amt>0?Math.floor(amt):1,itemClass:isFinite(ic)?ic:0,
+      resourceIndex:isFinite(Number(r.resourceIndex))?Number(r.resourceIndex):null});
+  });
+  if(!items.length) throw new Error("NO_ITEMS");
+  var total=items.reduce(function(n,it){return n+it.amount;},0);
+  return {format:fmt,meta:{account:meta.account||"",server:meta.server||"",capturedLocal:meta.capturedLocal||"",
+    capturedUtc:meta.capturedUtc||"",totalItems:meta.totalItems==null?total:meta.totalItems,
+    uniqueItems:meta.uniqueItems==null?items.length:meta.uniqueItems,capacity:meta.capacity,freeSlots:meta.freeSlots,
+    gameHash:meta.gameHash||""},items:items,warnings:warnings};
+}
+function payloadToText(payload){
+  if(payload instanceof ArrayBuffer || (typeof ArrayBuffer!=="undefined"&&ArrayBuffer.isView(payload))){
+    var bytes = payload instanceof Uint8Array ? payload : new Uint8Array(payload);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  if(typeof payload==="string") return payload;
+  if(payload&&typeof payload==="object"&&!("data" in payload)&&!("url" in payload)) return JSON.stringify(payload);
+  if(payload&&typeof payload==="object"&&"data" in payload) return payloadToText(payload.data);
+  throw new Error("EMPTY_PAYLOAD");
+}
+
+/* ── derived rows ─────────────────────────────────────────────────────── */
+function rows(){
+  if(!state.snapshot) return [];
+  return state.snapshot.items.map(function(it){
+    var type=CLASS_TO_TYPE[it.itemClass]||"carry_item";
+    return {key:it.key,name:it.name,category:it.category,amount:it.amount,
+      itemClass:it.itemClass,resourceIndex:it.resourceIndex,type:type,
+      price: state.priceResolver ? (Number(state.priceResolver(it))||0) : 0};
+  });
+}
+function visible(){
+  var q=state.query.trim().toLowerCase();
+  var list=rows().filter(function(r){
+    if(state.cat && r.category!==state.cat) return false;
+    if(!q) return true;
+    return (r.name+" "+r.key+" "+r.category).toLowerCase().indexOf(q)>=0;
+  });
+  var cmp = {qty:function(a,b){return b.amount-a.amount;},
+    name:function(a,b){return a.name.localeCompare(b.name);},
+    price:function(a,b){return b.price-a.price;}}[state.sort];
+  return list.sort(cmp||function(a,b){return b.amount-a.amount;});
+}
+function totalValue(){ return rows().reduce(function(n,r){return n+r.price*r.amount;},0); }
+
+/* ── rendering ────────────────────────────────────────────────────────── */
+function thumbHTML(r){
+  if(state.iconResolver){
+    var url;
+    try{ url=state.iconResolver(r); }catch(e){ url=null; }
+    if(url) return '<img src="'+esc(url)+'" alt="">';
+  }
+  var ch=(TYPE_LABEL[state.lang]||TYPE_LABEL.en)[r.type].slice(0,1);
+  return '<span class="ph" title="'+esc((TYPE_LABEL[state.lang]||TYPE_LABEL.en)[r.type])+'">'+esc(ch)+'</span>';
+}
+function metaCell(label,value,acc){
+  return '<div class="cell"><i>'+esc(label)+'</i><b'+(acc?' class="acc"':'')+'>'+esc(value==null?"—":value)+'</b></div>';
+}
+function render(){
+  if(!state.snapshot){
+    root.innerHTML='<div class="wait"><div class="big">▦</div><b>'+esc(T("waiting"))+'</b>'+
+      '<div>'+esc(T("waitingHint"))+'</div></div>';
+    return;
+  }
+  var m=state.snapshot.meta, all=rows(), cats={};
+  all.forEach(function(r){ if(r.category) cats[r.category]=1; });
+  var catKeys=Object.keys(cats).sort(function(a,b){return a.localeCompare(b,"zh");});
+  var list=visible();
+
+  var html='<div class="hdr"><span class="mark">R</span><div class="ttl"><b>'+esc(T("title"))+'</b>'+
+    '<span>'+esc(T("subtitle"))+' · '+esc(T("source"))+': '+esc(state.snapshot.format.toUpperCase())+'</span></div>'+
+    '<span class="badge">'+esc(T("live"))+' · '+esc(state.lang.toUpperCase())+'</span></div>';
+
+  html+='<div class="meta">'+
+    metaCell(T("account"),m.account,true)+metaCell(T("server"),m.server,true)+
+    metaCell(T("captured"),m.capturedLocal)+metaCell(T("kinds"),m.uniqueItems==null?all.length:m.uniqueItems)+
+    metaCell(T("units"),m.totalItems==null?all.reduce(function(n,r){return n+r.amount;},0):m.totalItems,true)+
+    metaCell(T("capacity"),m.capacity)+metaCell(T("free"),m.freeSlots)+
+    metaCell(T("total"),totalValue().toLocaleString())+'</div>';
+
+  html+='<div class="tools"><input type="search" id="q" placeholder="'+esc(T("search"))+'" value="'+esc(state.query)+'">'+
+    '<div class="grp">'+[["qty",T("qty")],["name",T("name")],["price",T("price")]].map(function(p){
+      return '<button data-sort="'+p[0]+'" aria-pressed="'+(state.sort===p[0])+'">'+esc(p[1])+'</button>';}).join("")+'</div>'+
+    '<select id="lang" aria-label="'+esc(T("lang"))+'"><option value="cn"'+(state.lang==="cn"?" selected":"")+'>中文</option>'+
+    '<option value="en"'+(state.lang==="en"?" selected":"")+'>English</option></select></div>';
+
+  if(catKeys.length){
+    html+='<div class="cats"><button data-cat="" aria-pressed="'+(state.cat==="")+'">'+esc(T("all"))+' ('+all.length+')</button>'+
+      catKeys.map(function(c){return '<button data-cat="'+esc(c)+'" aria-pressed="'+(state.cat===c)+'">'+esc(c)+' ('+
+        all.filter(function(r){return r.category===c;}).length+')</button>';}).join("")+'</div>';
+  }
+
+  html+='<div class="body"><div class="grid">';
+  if(!list.length) html+='<div class="empty">'+esc(T("empty"))+'</div>';
+  list.forEach(function(r){
+    html+='<div class="card" data-key="'+esc(r.key)+'" data-clickable="true">'+
+      '<div class="thumb">'+thumbHTML(r)+'</div>'+
+      '<div class="nm" title="'+esc(r.name)+'">'+esc(r.name)+'</div>'+
+      '<div class="ky">'+esc(r.key)+'</div>'+
+      '<div class="rw"><span class="q">×'+esc(r.amount)+'</span>'+
+      '<span class="p">'+(r.price?r.price.toLocaleString():"—")+'</span></div></div>';
+  });
+  html+='</div></div>';
+  html+='<div class="ftr"><span>'+list.length+' / '+all.length+' '+esc(T("kinds"))+'</span>'+
+    '<span>'+esc(T("total"))+': '+totalValue().toLocaleString()+'</span></div>';
+
+  if(state.detail){
+    var d=state.detail;
+    html+='<div class="mask" id="mask"><div class="bar"><span>'+esc(T("details"))+' · '+esc(d.name)+'</span>'+
+      '<button id="close">'+esc(T("close"))+' ✕</button></div><div class="scroll"><div class="dwrap">'+
+      '<h2>'+esc(d.name)+'</h2><div class="sub">'+esc(d.key)+'</div>'+
+      '<h3>'+esc(T("raw"))+'</h3><div class="rows">'+
+      [["name",d.name],["key",d.key],["category",d.category||"—"],
+       [T("type"),(TYPE_LABEL[state.lang]||TYPE_LABEL.en)[d.type]],
+       ["itemClass",d.itemClass],["resourceIndex",d.resourceIndex==null?"—":d.resourceIndex],
+       ["amount",d.amount]].map(function(p){
+        return '<div class="r"><div class="k">'+esc(p[0])+'</div><div class="v">'+esc(p[1])+'</div></div>';
+      }).join("")+'</div></div></div></div>';
+  }
+
+  root.innerHTML=html;
+  bind();
+}
+function bind(){
+  var q=document.getElementById("q");
+  if(q) q.addEventListener("input",function(){ state.query=this.value; render(); var n=document.getElementById("q"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} });
+  var lg=document.getElementById("lang");
+  if(lg) lg.addEventListener("change",function(){ state.lang=this.value; emit("langchange",{lang:state.lang}); render(); });
+  Array.prototype.forEach.call(root.querySelectorAll("[data-sort]"),function(b){
+    b.addEventListener("click",function(){ state.sort=this.getAttribute("data-sort"); render(); });});
+  Array.prototype.forEach.call(root.querySelectorAll("[data-cat]"),function(b){
+    b.addEventListener("click",function(){ state.cat=this.getAttribute("data-cat"); render(); });});
+  Array.prototype.forEach.call(root.querySelectorAll(".card[data-key]"),function(c){
+    c.addEventListener("click",function(){
+      var k=this.getAttribute("data-key"), r=rows().filter(function(x){return x.key===k;})[0];
+      if(r){ state.detail=r; emit("itemclick",{item:r}); render(); }
+    });});
+  var close=document.getElementById("close");
+  if(close) close.addEventListener("click",function(){ state.detail=null; render(); });
+  var mask=document.getElementById("mask");
+  if(mask) mask.addEventListener("click",function(e){ if(e.target===this){ state.detail=null; render(); } });
+}
+function emit(ev,data){ (listeners[ev]||[]).forEach(function(fn){ try{fn(data);}catch(e){} }); }
+
+/* ── public API ───────────────────────────────────────────────────────── */
+var API = {
+  version:1,
+  /* 主入口：传入快照。payload 可为 对象 / JSON文本 / CSV文本 / ArrayBuffer */
+  render:function(payload,opts){
+    opts=opts||{};
+    var text=payloadToText(payload), snap=parseStash(text);
+    state.snapshot=snap; state.query=""; state.cat=""; state.detail=null;
+    if(opts.lang) state.lang=opts.lang;
+    if(typeof opts.iconResolver==="function") state.iconResolver=opts.iconResolver;
+    if(typeof opts.priceResolver==="function") state.priceResolver=opts.priceResolver;
+    render(); emit("render",{meta:snap.meta,count:snap.items.length});
+    return {meta:snap.meta,count:snap.items.length};
+  },
+  clear:function(){ state.snapshot=null; state.detail=null; render(); },
+  setLang:function(lang){ if(WORDS[lang]){ state.lang=lang; emit("langchange",{lang:lang}); render(); } },
+  getLang:function(){ return state.lang; },
+  setIconResolver:function(fn){ state.iconResolver=typeof fn==="function"?fn:null; if(state.snapshot) render(); },
+  setPriceResolver:function(fn){ state.priceResolver=typeof fn==="function"?fn:null; if(state.snapshot) render(); },
+  on:function(ev,fn){ (listeners[ev]=listeners[ev]||[]).push(fn); return function(){ listeners[ev]=listeners[ev].filter(function(f){return f!==fn;}); }; },
+  getSnapshot:function(){ return state.snapshot; }
+};
+window.RWROPS_TEMPLATE=API;
+window.renderStash=function(data,opts){ return API.render(data,opts); }; // shorthand
+
+/* iframe 场景：也可通过 postMessage 注入，协议同 stash bridge */
+window.addEventListener("message",function(e){
+  var m=e.data; if(!m||m.channel!=="rwrops:stash") return;
+  if(m.type==="PING"){ parent.postMessage({channel:"rwrops:stash",type:"READY",version:1},"*"); }
+  else if(m.type==="INJECT"){ try{ API.render(m.payload,m.lang?{lang:m.lang}:{});
+    parent.postMessage({channel:"rwrops:stash",type:"ACK",requestId:m.requestId},"*"); }
+    catch(err){ parent.postMessage({channel:"rwrops:stash",type:"ERROR",requestId:m.requestId,error:String(err.message||err)},"*"); } }
+  else if(m.type==="CLEAR"){ API.clear(); }
+  else if(m.type==="SET_LANG"&&m.lang){ API.setLang(m.lang); }
+});
+
+render(); // waiting state
+})();
+</script>
+</body>
+</html>
