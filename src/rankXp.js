@@ -28,3 +28,15 @@ export function rankProgressPercent(ranks, xp) {
   if (maxXp <= 0) return 0;
   return Math.min(Math.max((Number(xp) / maxXp) * 100, 0), 100);
 }
+
+/* Resolve an XP threshold against any faction rank table for display. */
+export function rankForXpFromData(data, xp) {
+  const target = Number(xp);
+  if (!Number.isFinite(target)) return null;
+  for (const faction of Object.values(data?.faction || {})) {
+    if (!Array.isArray(faction?.ranks) || faction.ranks.length === 0) continue;
+    const index = findRankIndex(faction.ranks, target);
+    if (index >= 0) return faction.ranks[index];
+  }
+  return null;
+}

@@ -62,6 +62,7 @@ function FactionRankCard({ faction, xpNeeded, factionColor, idx }) {
   const matchedRank = ranks[matchedIdx];
 
   const pct = rankProgressPercent(ranks, xpNeeded);
+  const pctLabel = pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`;
   const xpDisplay = rankXpPoints(xpNeeded);
   const rankName = translate(matchedRank.name) || matchedRank.name;
   const factionName = translate(name);
@@ -157,7 +158,7 @@ function FactionRankCard({ faction, xpNeeded, factionColor, idx }) {
           color: factionColor,
           minWidth: 38, textAlign: "right",
         }}>
-          {pct.toFixed(0)}%
+          {pctLabel}
         </span>
         <span style={{
           fontSize: "var(--font-xxs)", color: "var(--text-dim)",

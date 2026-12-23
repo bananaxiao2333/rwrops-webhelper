@@ -1,6 +1,8 @@
 import { Icon } from "@iconify/react";
-import { useT } from "../i18n.jsx";
+import { useData } from "../DataContext.jsx";
+import { useI18n } from "../i18n.jsx";
 import VizFrame from "./VizFrame";
+import { rankForXpFromData, rankXpPoints } from "../rankXp.js";
 
 /**
  * Decodes supply-side detail that would otherwise land in the raw block:
@@ -28,7 +30,8 @@ const TONE = {
 
 
 export default function SupplyVisualization({ item }) {
-  const t = useT();
+  const { t, translate } = useI18n();
+  const { data } = useData();
   // The schema allows commonness to be either a nested object or three flat
   // sibling scalars (`commonness_value` / `_in_stock` / `_can_respawn_with`);
   // normalise both shapes into the object the row renderer expects.
@@ -49,8 +52,10 @@ export default function SupplyVisualization({ item }) {
   const tier = rarityTier(weight);
   const tierColor = TONE[tier.tone] || "var(--info)";
   // A capacity with value 0 is "no gate" (available from the start), so it is
-  // noise on the page — only real requirements are listed.
-  const gates = (Array.isArray(capacities) ? capacities : []).filter((c) => (c.value ?? 0) > 0);
+  // noise on the page — only real requirements are listed. A rank gate with
+  // source_value 0 simply means "usable from Private" and is not a requirement.
+  const gates = (Array.isArray(capacities) ? capacities : []).filter((c) =>
+    (c.value ?? 0) > 0 && !(c.source === "rank" && !((c.source_value ?? 0) > 0)));
   const hasCost = inventory && typeof inventory === "object" && (inventory.price != null || inventory.encumbrance != null);
 
   // Only render a section when at least one row has content — an item with a
@@ -87,12 +92,20 @@ export default function SupplyVisualization({ item }) {
             <dt>{t("unlock")}</dt>
             <dd>
               <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
-                {gates.map((c, i) => (
-                  <span key={i} className="article-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <Icon aria-hidden="true" icon="mdi:flag-outline" style={{ fontSize: 11, color: "var(--text-muted)" }} />
-                    {t("requires")} {t(c.source)} {c.value}
-                  </span>
-                ))}
+                {gates.map((c, i) => {
+                  const rank = c.source === "rank" ? rankForXpFromData(data, c.source_value) : null;
+                  const rankName = rank ? (translate(rank.name) || rank.name) : null;
+                  return (
+                    <span key={i} className="article-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Icon aria-hidden="true" icon="mdi:flag-outline" style={{ fontSize: 11, color: "var(--text-muted)" }} />
+                      {c.source === "rank" ? (
+                        <>{t("requires")} {rankName || t("rank")} · {rankXpPoints(c.source_value)} XP</>
+                      ) : (
+                        <>{t("requires")} {t(c.source)} {c.value}</>
+                      )}
+                    </span>
+                  );
+                })}
               </span>
             </dd>
           </div>
