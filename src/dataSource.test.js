@@ -4,7 +4,10 @@
  * same (type, key) is often split across complementary files rather than
  * duplicated, and taking only one of them empties the language table. */
 import assert from "node:assert/strict";
-import { indexRecords, SCHEMA_VERSION } from "./dataSource.js";
+import {
+  indexRecords, SCHEMA_VERSION, packageFromUrl, withPackage,
+  setActivePackage, getActivePackage, PACKAGE_PARAM,
+} from "./dataSource.js";
 
 const pack = (records) => indexRecords({ schema: SCHEMA_VERSION, counts: {}, records });
 
@@ -48,4 +51,17 @@ const byId = pack([{ type: "achievement", _id: "achievement:x@y", _source: "y" }
 assert.ok(byId.achievement["achievement:x@y"]);
 
 assert.throws(() => indexRecords({ schema: 99 }), /Unsupported result\.json schema/);
+
+/* The package travels in the URL and every written link keeps it. */
+globalThis.window = { location: { search: "?pkg=classic&x=1" } };
+assert.equal(packageFromUrl(), "classic");
+setActivePackage("classic");
+assert.equal(getActivePackage(), "classic");
+assert.equal(PACKAGE_PARAM, "pkg");
+assert.equal(withPackage("/params/weapon/x"), "/params/weapon/x?pkg=classic");
+assert.equal(withPackage("/params/weapon/x?x=1#h"), "/params/weapon/x?x=1&pkg=classic#h");
+assert.equal(withPackage("/params/weapon/x?pkg=vanilla"), "/params/weapon/x?pkg=classic");
+setActivePackage(null);
+globalThis.window.location.search = "";
+assert.equal(packageFromUrl(), null);
 console.log("dataSource: ok");

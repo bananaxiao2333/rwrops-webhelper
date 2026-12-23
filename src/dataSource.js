@@ -23,7 +23,7 @@ const DEFAULT_PACKAGE = "vanilla";
 const PACKAGE_KEY = "rwrops_package";
 
 function baseUrl() {
-  return import.meta.env.VITE_DATA_SOURCE || "/data";
+  return import.meta.env?.VITE_DATA_SOURCE || "/data";
 }
 
 function sourceFor(packageId) {

@@ -117,6 +117,9 @@ export const DataProvider = ({ children }) => {
       setPackages(list);
       setActivePackage(chosen);
       setPackageId(chosen);
+      // A package arrived via a shared link should also become the remembered
+      // default for later visits that omit ?pkg=.
+      rememberPackage(chosen);
     })();
     return () => { cancelled = true; };
   }, []);

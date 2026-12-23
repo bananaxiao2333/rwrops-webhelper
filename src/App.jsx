@@ -334,10 +334,24 @@ function PackageSelector({ isMobile }) {
   const { packages, packageId, selectPackage, switching } = useData();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   if (!packages || packages.length < 2) return null;
 
   const current = packages.find((p) => p.id === packageId);
+  const normalized = query.trim().toLowerCase();
+  const filtered = normalized
+    ? packages.filter((p) => [p.id, p.label, ...(p.layers || [])]
+        .some((value) => String(value || "").toLowerCase().includes(normalized)))
+    : packages;
+  const currentSummary = current
+    ? [
+        current.layers?.length ? t("layers") + ": " + current.layers.join(" + ") : "",
+        current.records != null ? current.records.toLocaleString() + " " + t("records") : "",
+      ].filter(Boolean).join(" · ")
+    : "";
+
+  const close = () => { setOpen(false); setQuery(""); };
 
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "stretch" }}>
@@ -347,6 +361,7 @@ function PackageSelector({ isMobile }) {
         aria-expanded={open}
         aria-label={t("nav_package")}
         data-tour="package"
+        title={currentSummary || undefined}
         style={{
           cursor: "pointer", padding: "3px 6px",
           border: "1px solid var(--border-subtle)",
@@ -372,46 +387,87 @@ function PackageSelector({ isMobile }) {
           style={{
             position: "absolute", top: "100%", right: 0, zIndex: 30,
             background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-            borderRadius: "var(--radius-sm)",
-            minWidth: 230, maxHeight: 320, overflowY: "auto",
+            borderRadius: "var(--radius-sm)", minWidth: 280,
           }}
-          onMouseLeave={() => setOpen(false)}
-          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+          onMouseLeave={close}
+          onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         >
-          {packages.map((p) => (
-            <button type="button"
-              key={p.id}
-              aria-pressed={p.id === packageId}
-              onClick={() => { selectPackage(p.id); setOpen(false); }}
+          <div style={{
+            padding: "8px 10px", borderBottom: "1px solid var(--border-subtle)",
+            background: "var(--bg-elevated)",
+          }}>
+            <div style={{ fontSize: "var(--font-sm)", fontWeight: 700, color: "var(--text-primary)" }}>
+              {current?.id || packageId || "?"}
+            </div>
+            {current?.layers?.length > 0 && (
+              <div style={{ fontSize: "var(--font-xxs)", color: "var(--text-muted)", marginTop: 2 }}>
+                {t("layers")}: {current.layers.join(" + ")}
+              </div>
+            )}
+            {current?.records != null && (
+              <div style={{ fontSize: "var(--font-xxs)", color: "var(--text-muted)", marginTop: 2 }}>
+                {current.records.toLocaleString()} {t("records")}
+              </div>
+            )}
+          </div>
+          <div style={{ padding: 6, borderBottom: "1px solid var(--border-subtle)" }}>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("filter")}
+              aria-label={t("filter")}
+              autoFocus
               style={{
-                display: "block",
-                width: "100%",
-                padding: "5px 10px", cursor: "pointer", fontSize: "var(--font-sm)",
-                color: p.id === packageId ? "var(--accent)" : "var(--text-primary)",
-                background: p.id === packageId ? "var(--bg-elevated)" : "transparent",
-                border: "none",
-                borderBottom: "1px solid var(--border-subtle)",
+                width: "100%", boxSizing: "border-box",
+                padding: "4px 6px", fontSize: "var(--font-xs)",
+                border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)",
+                background: "var(--bg-surface)", color: "var(--text-primary)",
                 fontFamily: "var(--font-mono)",
-                textAlign: "left",
-                borderRadius: 0,
               }}
-            >
-              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.id}</span>
-                <span style={{ fontSize: "var(--font-xxs)", color: "var(--text-muted)", flexShrink: 0 }}>
-                  {p.records != null ? p.records.toLocaleString() : ""}
+            />
+          </div>
+          <div style={{ maxHeight: 300, overflowY: "auto" }}>
+            {filtered.length === 0 && (
+              <div style={{ padding: "10px", fontSize: "var(--font-xs)", color: "var(--text-muted)" }}>—</div>
+            )}
+            {filtered.map((p) => (
+              <button type="button"
+                key={p.id}
+                aria-pressed={p.id === packageId}
+                onClick={() => { selectPackage(p.id); close(); }}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: "5px 10px", cursor: "pointer", fontSize: "var(--font-sm)",
+                  color: p.id === packageId ? "var(--accent)" : "var(--text-primary)",
+                  background: p.id === packageId ? "var(--bg-elevated)" : "transparent",
+                  border: "none",
+                  borderBottom: "1px solid var(--border-subtle)",
+                  fontFamily: "var(--font-mono)",
+                  textAlign: "left",
+                  borderRadius: 0,
+                }}
+              >
+                <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {p.id === packageId ? "✓ " : ""}{p.id}
+                  </span>
+                  <span style={{ fontSize: "var(--font-xxs)", color: "var(--text-muted)", flexShrink: 0 }}>
+                    {p.records != null ? p.records.toLocaleString() : ""}
+                  </span>
                 </span>
-              </span>
-              {p.layers?.length > 1 && (
-                <span style={{
-                  display: "block", fontSize: "var(--font-xxs)", color: "var(--text-dim)",
-                  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                }}>
-                  {p.layers.join(" + ")}
-                </span>
-              )}
-            </button>
-          ))}
+                {p.layers?.length > 1 && (
+                  <span style={{
+                    display: "block", fontSize: "var(--font-xxs)", color: "var(--text-dim)",
+                    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                  }}>
+                    {p.layers.join(" + ")}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>
