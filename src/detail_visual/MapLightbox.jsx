@@ -23,6 +23,7 @@ export default function MapLightbox({
   onToggle,
   t,
   translate,
+  data,
   width = 2048,
   height = 2048,
 }) {
@@ -239,6 +240,7 @@ export default function MapLightbox({
               showLabels={showLabels}
               t={t}
               translate={translate}
+              data={data}
               aspectRatio={width / height}
               labelScale={Math.min(1, 1 / view.zoom)}
               pointScale={Math.min(1, 1 / view.zoom)}

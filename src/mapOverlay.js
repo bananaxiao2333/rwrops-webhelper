@@ -16,7 +16,7 @@ export const MARKER_TYPES = {
     zone: true,
   },
   radio: {
-    color: "#c084fc",
+    color: "#ef4444",
     icon: "mdi:radio-tower",
     labelKey: "map_marker_radio",
     zone: true,
@@ -54,9 +54,9 @@ export const MARKER_TYPE_ORDER = [
 
 const INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape";
 const SHAPE_SELECTOR = "rect,path,polygon,polyline,circle,ellipse";
-/* Journal: "radar structures jam radio signals within a 100m radius". Map
- * object coordinates are metre-space, so the same number is the radius on the
- * 2048-unit map page. */
+/* mrl_manager.as blocks a call when abs(x) < 100 and abs(z) < 100, so the
+ * jamming area is a 200 x 200 metre square. Map object coordinates are
+ * metre-space; the same number is the half-size on the 2048-unit map page. */
 const RADIO_RADIUS_UNITS = 100;
 const PURPLE = /#(800080|8b008b|a020f0|c1007b|8000ff|ff00ff)/i;
 const YELLOW = /#(ffff00|fcff00)/i;
@@ -127,14 +127,31 @@ function layerPath(el) {
   return names.reverse();
 }
 
-function isHidden(el) {
+/* Only the outermost layer's display flag is a real on/off. The small marker
+ * sublayers (layer1/vehicles, layer1/spawnpoints) are routinely left hidden
+ * in the editor file while the game still draws them — map_xmas0 is a clear
+ * example. Looking at every ancestor hid all of those markers. */
+function topLayer(el) {
   let node = el;
+  let top = null;
   while (node) {
-    const css = String(node.getAttribute?.("style") || "").replace(/\s+/g, "");
-    if (css.includes("display:none") || css.includes("visibility:hidden")) return true;
+    const label = node.getAttributeNS?.(INKSCAPE_NS, "label") || node.getAttribute?.("inkscape:label");
+    if (label && node.getAttributeNS?.(INKSCAPE_NS, "groupmode") === "layer") top = node;
     node = node.parentElement;
   }
-  return false;
+  return top;
+}
+
+function isTopLayerHidden(el) {
+  const top = topLayer(el);
+  if (!top) return false;
+  const css = String(top.getAttribute?.("style") || "").replace(/\s+/g, "");
+  return css.includes("display:none") || css.includes("visibility:hidden");
+}
+
+function isElementHidden(el) {
+  const css = String(el.getAttribute?.("style") || "").replace(/\s+/g, "");
+  return css.includes("display:none") || css.includes("visibility:hidden");
 }
 
 function isIncluded(layers, includes) {
@@ -234,7 +251,8 @@ export function collectMarkers(svgDocument, includeLayers = []) {
       // parsed. Hidden mode/editor leftovers that no map_config enables stay
       // out of the overlay.
       const explicitlyIncluded = isIncluded(layerName, includes);
-      if (!explicitlyIncluded && isHidden(el)) continue;
+      if (!explicitlyIncluded && isTopLayerHidden(el)) continue;
+      if (isElementHidden(el)) continue;
 
       const style = el.getAttribute("style") || "";
       const desc = (el.textContent || "").replace(/\s+/g, " ").trim();
@@ -274,12 +292,14 @@ export function collectMarkers(svgDocument, includeLayers = []) {
       seen.add(key);
 
       const fallback = markerName(category, meta, el.getAttribute("id"));
+      const entityKey = meta.key || (category === "vehicle" && /\./.test(String(meta.tag || "")) ? meta.tag : null);
       markers.push({
         id: el.getAttribute("id") || `${category}-${markers.length}`,
         category,
         ...box,
         label: display || fallback,
         name: display || fallback,
+        entityKey,
         detail: desc,
         icon: iconFor(category, meta),
         disabled: String(meta.capturable || "") === "0",
@@ -293,7 +313,7 @@ export function collectMarkers(svgDocument, includeLayers = []) {
           markers.push({
             id: `radio-${el.getAttribute("id") || markers.length}`,
             category: "radio",
-            shape: "circle",
+            shape: "square",
             x: box.cx - radius,
             y: box.cy - radius,
             width: radius * 2,

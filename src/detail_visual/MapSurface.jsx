@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { Icon } from "@iconify/react";
+import { useAsset } from "../assetLoader.jsx";
+import { navigateTo } from "../hashRouter.js";
+import { withPackage } from "../dataSource.js";
 import { MARKER_TYPES, MARKER_TYPE_ORDER } from "../mapOverlay.js";
 
 function markerCounts(markers) {
@@ -66,20 +70,258 @@ function zoneLabel(marker, t, translate) {
     const name = translate(marker.name) || marker.name;
     return marker.disabled ? t("map_capture_uncapturable", name) : name;
   }
-  // Coverage circles often overlap. The purple legend chip names them, and a
+  // Coverage squares often overlap. The red legend chip names them, and a
   // label on every centre adds only noise.
   if (marker.category === "radio") return "";
   return "";
 }
 
-function pointTitle(marker, t, translate) {
-  const meta = MARKER_TYPES[marker.category];
-  const label = marker.name ? translate(marker.name) || marker.name : t(meta.labelKey);
-  return `${t(meta.labelKey)} · ${label}`;
-}
-
 function isPoint(category) {
   return !MARKER_TYPES[category]?.zone;
+}
+
+function resolveVehicle(marker, data) {
+  if (marker.category !== "vehicle" || !marker.entityKey) return null;
+  const vehicle = data?.vehicle?.[marker.entityKey];
+  if (!vehicle) return null;
+  const turrets = Array.isArray(vehicle.turrets) ? vehicle.turrets : [];
+  const weaponKey = turrets
+    .map((turret) => turret?.weapon_key)
+    .find((key) => key && data?.weapon?.[key]) || turrets[0]?.weapon_key || null;
+  const weapon = weaponKey ? data?.weapon?.[weaponKey] : null;
+  return {
+    vehicle,
+    vehicleKey: marker.entityKey,
+    weapon,
+    weaponKey,
+    iconFile: weapon?.hud_icon_filename
+      || weapon?.hud_icon?.filename
+      || vehicle.hud_icon_filename
+      || vehicle.hud_icon?.filename
+      || null,
+    name: vehicle.name || weapon?.name || marker.name,
+    weaponName: weapon?.name || weaponKey,
+  };
+}
+
+function entityPath(type, key) {
+  return `/params/${type}/${encodeURIComponent(key)}`;
+}
+
+function TooltipLink({ type, itemKey, children, onNavigate }) {
+  const path = entityPath(type, itemKey);
+  return (
+    <a
+      href={withPackage(path)}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        navigateTo(path);
+        onNavigate?.();
+      }}
+      style={{ color: "var(--accent)", textDecoration: "none", fontSize: 11, whiteSpace: "nowrap" }}
+    >
+      {children}
+    </a>
+  );
+}
+
+function MarkerTooltip({ marker, info, t, translate, onClose }) {
+  const meta = MARKER_TYPES[marker.category];
+  const title = info?.name ? (translate(info.name) || info.name) : (translate(marker.name) || marker.name);
+  const hasVehicleLink = !!info?.vehicleKey;
+  const hasWeaponLink = !!info?.weaponKey;
+
+  return (
+    <div
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+      style={{
+        position: "absolute",
+        width: 250,
+        maxWidth: "min(70vw, 250px)",
+        padding: "9px 10px",
+        background: "rgba(12, 14, 20, 0.97)",
+        border: `1px solid ${meta.color}`,
+        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
+        color: "var(--text-primary)",
+        fontFamily: "var(--font-mono)",
+        fontSize: 11,
+        lineHeight: 1.45,
+        zIndex: 80,
+        pointerEvents: "auto",
+      }}
+    >
+      <div style={{ color: meta.color, fontWeight: 700, fontSize: 12, marginBottom: 3 }}>
+        {title || t(meta.labelKey)}
+      </div>
+      <div style={{ color: "var(--text-muted)", fontSize: 10 }}>{t(meta.labelKey)}</div>
+      {marker.entityKey && (
+        <code style={{
+          display: "block", marginTop: 5, color: "var(--text-secondary)",
+          wordBreak: "break-all", fontSize: 10,
+        }}>
+          {marker.entityKey}
+        </code>
+      )}
+      {info?.weaponKey && (
+        <div style={{ marginTop: 6, color: "var(--text-muted)", fontSize: 10 }}>
+          {t("map_marker_weapon")}:&nbsp;
+          <span style={{ color: "var(--text-secondary)" }}>
+            {translate(info.weaponName) || info.weaponName}
+          </span>
+        </div>
+      )}
+      {(hasVehicleLink || hasWeaponLink) && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8, paddingTop: 7, borderTop: "1px solid var(--border-subtle)" }}>
+          {hasVehicleLink && (
+            <TooltipLink type="vehicle" itemKey={info.vehicleKey} onNavigate={onClose}>
+              {t("map_marker_link_vehicle")} →
+            </TooltipLink>
+          )}
+          {hasWeaponLink && (
+            <TooltipLink type="weapon" itemKey={info.weaponKey} onNavigate={onClose}>
+              {t("map_marker_link_weapon")} →
+            </TooltipLink>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function textUnits(text) {
+  let units = 0;
+  for (const char of String(text || "")) units += char.codePointAt(0) > 255 ? 1.35 : 0.78;
+  return units;
+}
+
+/* Vehicle names extend to the right of their icon. In a dense map (xmas0
+ * has >100 spawn points) every name at once is unreadable, so place a label
+ * only when it does not cover another one. The hover panel still carries the
+ * name for every vehicle, and zooming splits labels apart because labelScale
+ * shrinks their map-space footprint. */
+function visibleVehicleLabels(points, data, translate, labelScale) {
+  const placed = [];
+  const visible = new Set();
+  for (const marker of points) {
+    if (marker.category !== "vehicle") continue;
+    const info = resolveVehicle(marker, data);
+    const label = translate(info?.name || marker.name) || info?.name || marker.name;
+    if (!label) continue;
+    const width = textUnits(label) * labelScale;
+    const height = 1.7 * labelScale;
+    const rect = {
+      x1: marker.cx + 2.0,
+      x2: marker.cx + 2.0 + width,
+      y1: marker.cy - height / 2,
+      y2: marker.cy + height / 2,
+    };
+    if (placed.some((other) => (
+      rect.x1 < other.x2 && rect.x2 > other.x1
+      && rect.y1 < other.y2 && rect.y2 > other.y1
+    ))) continue;
+    placed.push(rect);
+    visible.add(marker.id);
+  }
+  return visible;
+}
+
+function MarkerPoint({ marker, data, t, translate, pointScale, showName }) {
+  const [hovered, setHovered] = useState(false);
+  const meta = MARKER_TYPES[marker.category];
+  const info = resolveVehicle(marker, data);
+  const iconUrl = useAsset(info?.iconFile ? info.iconFile : null);
+  const isVehicle = marker.category === "vehicle";
+  const isSpawn = marker.category === "spawn";
+  const isCrate = marker.category === "crate";
+  const isDot = isSpawn || isCrate;
+  const size = isVehicle ? 24 : isSpawn ? 7 : isCrate ? 9 : 19;
+  const label = isVehicle && showName
+    ? (translate(info?.name || marker.name) || info?.name || marker.name)
+    : "";
+  const tooltipAbove = marker.cy > 35;
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        position: "absolute",
+        left: `${marker.cx}%`,
+        top: `${marker.cy}%`,
+        width: 0,
+        height: 0,
+        zIndex: hovered ? 60 : 2,
+      }}
+    >
+      <div
+        style={{
+          position: "absolute", left: 0, top: 0,
+          width: size, height: size,
+          transform: `translate(-50%, -50%) scale(${pointScale})`,
+          transformOrigin: "center",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          borderRadius: isCrate ? 1 : "50%",
+          background: isVehicle ? "transparent" : isDot ? meta.color : "rgba(7, 8, 11, 0.9)",
+          border: isVehicle ? "none" : isDot ? "1.5px solid rgba(7, 8, 11, 0.9)" : `1.5px solid ${meta.color}`,
+          boxShadow: isVehicle ? "none" : isDot ? "0 0 0 1px rgba(7, 8, 11, 0.12)" : "0 1px 4px rgba(0,0,0,0.45)",
+          color: meta.color,
+          opacity: marker.disabled ? 0.55 : 1,
+          pointerEvents: "auto",
+          cursor: "help",
+        }}
+      >
+        {isVehicle && iconUrl
+          ? (
+            <img
+              src={iconUrl}
+              alt=""
+              draggable={false}
+              style={{
+                maxWidth: size, maxHeight: size,
+                width: "auto", height: "auto",
+                objectFit: "contain", imageRendering: "pixelated",
+                display: "block", userSelect: "none",
+                filter: "drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45))",
+              }}
+            />
+          )
+          : !isDot && <Icon aria-hidden="true" icon={marker.icon} style={{ fontSize: isVehicle ? 20 : 12 }} />}
+      </div>
+
+      {label && (
+        <div style={{
+          position: "absolute", left: 14, top: 0,
+          transform: `translateY(-50%) scale(${pointScale})`,
+          transformOrigin: "left center",
+          color: "#fff",
+          fontFamily: "var(--font-mono)",
+          fontSize: 10,
+          fontWeight: 700,
+          lineHeight: 1.2,
+          whiteSpace: "nowrap",
+          textShadow: "0 1px 2px rgba(0,0,0,0.95), 0 0 5px rgba(0,0,0,0.8)",
+          pointerEvents: "auto",
+        }}>
+          {label}
+        </div>
+      )}
+
+      {hovered && (
+        <div style={{
+          position: "absolute",
+          left: marker.cx < 25 ? 0 : marker.cx > 75 ? "auto" : 0,
+          right: marker.cx > 75 ? 0 : undefined,
+          top: tooltipAbove ? undefined : 14,
+          bottom: tooltipAbove ? 14 : undefined,
+          transform: marker.cx < 25 || marker.cx > 75 ? "none" : "translateX(-50%)",
+        }}>
+          <MarkerTooltip marker={marker} info={info} t={t} translate={translate} onClose={() => setHovered(false)} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function MapSurface({
@@ -93,6 +335,7 @@ export default function MapSurface({
   showLabels = true,
   t,
   translate,
+  data,
   aspectRatio = 1,
   labelScale = 1,
   pointScale = 1,
@@ -101,6 +344,7 @@ export default function MapSurface({
     && MARKER_TYPES[marker.category]);
   const zones = active.filter((marker) => MARKER_TYPES[marker.category].zone);
   const points = active.filter((marker) => isPoint(marker.category));
+  const labeledVehicles = visibleVehicleLabels(points, data, translate, labelScale);
   const images = [
     { key: "map", url: baseUrl, opacity: opacities?.map ?? 1, pixelated: false },
     { key: "height", url: heightUrl, opacity: opacities?.height ?? 0, pixelated: true },
@@ -144,7 +388,7 @@ export default function MapSurface({
         >
           {zones.map((marker) => {
             const meta = MARKER_TYPES[marker.category];
-            const dashed = marker.category === "radio" || marker.disabled;
+            const dashed = marker.disabled;
             return (
               <g key={`zone-${marker.id}`}>
                 {marker.shape === "circle" ? (
@@ -153,11 +397,10 @@ export default function MapSurface({
                     cy={marker.cy}
                     r={Math.max(0.15, marker.width / 2)}
                     fill={meta.color}
-                    fillOpacity={0.06}
+                    fillOpacity={0.04}
                     stroke={meta.color}
-                    strokeWidth={1.4}
-                    strokeOpacity={0.9}
-                    strokeDasharray="5 5"
+                    strokeWidth={1.6}
+                    strokeOpacity={0.95}
                     vectorEffect="non-scaling-stroke"
                   />
                 ) : (
@@ -167,10 +410,10 @@ export default function MapSurface({
                     width={Math.max(0.15, marker.width)}
                     height={Math.max(0.15, marker.height)}
                     fill={meta.color}
-                    fillOpacity={marker.category === "capture" ? 0.12 : 0.08}
+                    fillOpacity={marker.category === "capture" ? 0.12 : marker.category === "radio" ? 0.045 : 0.08}
                     stroke={meta.color}
-                    strokeWidth={1.4}
-                    strokeOpacity={0.95}
+                    strokeWidth={marker.category === "radio" ? 1.6 : 1.4}
+                    strokeOpacity={marker.category === "radio" ? 0.95 : 0.95}
                     strokeDasharray={dashed ? "5 4" : undefined}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -237,45 +480,17 @@ export default function MapSurface({
         );
       })}
 
-      {points.map((marker) => {
-        const meta = MARKER_TYPES[marker.category];
-        const title = pointTitle(marker, t, translate);
-        const isSpawn = marker.category === "spawn";
-        const isCrate = marker.category === "crate";
-        const isDot = isSpawn || isCrate;
-        const size = isSpawn ? 7 : isCrate ? 9 : 19;
-        return (
-          <div
-            key={`point-${marker.category}-${marker.id}`}
-            title={title}
-            style={{
-              position: "absolute",
-              left: `${marker.cx}%`,
-              top: `${marker.cy}%`,
-              width: size,
-              height: size,
-              transform: `translate(-50%, -50%) scale(${pointScale})`,
-              transformOrigin: "center",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: isCrate ? 1 : "50%",
-              background: isDot ? meta.color : "rgba(7, 8, 11, 0.9)",
-              border: isDot ? "1.5px solid rgba(7, 8, 11, 0.9)" : `1.5px solid ${meta.color}`,
-              boxShadow: isDot ? "0 0 0 1px rgba(7, 8, 11, 0.12)" : "0 1px 4px rgba(0,0,0,0.45)",
-              color: meta.color,
-              opacity: marker.disabled ? 0.55 : 1,
-              pointerEvents: "auto",
-              cursor: "help",
-              zIndex: 2,
-            }}
-          >
-            {!isDot && (
-              <Icon aria-hidden="true" icon={marker.icon} style={{ fontSize: 12 }} />
-            )}
-          </div>
-        );
-      })}
+      {points.map((marker) => (
+        <MarkerPoint
+          key={`point-${marker.category}-${marker.id}`}
+          marker={marker}
+          data={data}
+          t={t}
+          translate={translate}
+          pointScale={pointScale}
+          showName={labeledVehicles.has(marker.id)}
+        />
+      ))}
     </div>
   );
 }

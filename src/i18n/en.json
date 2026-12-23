@@ -1048,5 +1048,8 @@
   "map_lightbox_zoom_in": "Zoom in",
   "map_lightbox_zoom_out": "Zoom out",
   "map_lightbox_reset": "Reset",
-  "map_lightbox_hint": "Scroll to zoom · drag to pan · double-click toggles zoom"
+  "map_lightbox_hint": "Scroll to zoom · drag to pan · double-click toggles zoom",
+  "map_marker_weapon": "Weapon",
+  "map_marker_link_vehicle": "Vehicle",
+  "map_marker_link_weapon": "Weapon"
 }

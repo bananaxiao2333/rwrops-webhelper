@@ -186,6 +186,7 @@ function OpacitySlider({ value, onChange, label }) {
 
 function StackedMapView({ mapEntry }) {
   const { t, translate } = useI18n();
+  const { data } = useData();
   const base = useAssetState(mapEntry?.hud_icon_filename);
   const height = useAssetState(mapEntry?.heightmap);
   const mask = useAssetState(mapEntry?.mask_image);
@@ -206,7 +207,7 @@ function StackedMapView({ mapEntry }) {
   // are one click away in the legend.
   const [visible, setVisible] = useState(() => Object.fromEntries(MARKER_TYPE_ORDER.map((kind) => [
     kind,
-    ["capture", "radio", "spawn", "extraction"].includes(kind),
+    ["capture", "radio", "spawn", "vehicle", "extraction"].includes(kind),
   ])));
   const [showLabels, setShowLabels] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -323,6 +324,7 @@ function StackedMapView({ mapEntry }) {
             showLabels={showLabels}
             t={t}
             translate={translate}
+            data={data}
             aspectRatio={markers.width / markers.height}
           />
           <button
@@ -395,6 +397,7 @@ function StackedMapView({ mapEntry }) {
         onToggle={toggleMarker}
         t={t}
         translate={translate}
+        data={data}
         width={markers.width}
         height={markers.height}
       />

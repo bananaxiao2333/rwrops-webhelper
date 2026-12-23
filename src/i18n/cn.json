@@ -1142,5 +1142,8 @@
   "map_lightbox_zoom_in": "放大",
   "map_lightbox_zoom_out": "缩小",
   "map_lightbox_reset": "复位",
-  "map_lightbox_hint": "滚轮缩放 · 拖动平移 · 双击切换缩放"
+  "map_lightbox_hint": "滚轮缩放 · 拖动平移 · 双击切换缩放",
+  "map_marker_weapon": "武器",
+  "map_marker_link_vehicle": "载具详情",
+  "map_marker_link_weapon": "武器详情"
 }
