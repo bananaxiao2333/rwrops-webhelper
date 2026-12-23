@@ -292,7 +292,11 @@ function MarkerPoint({ marker, data, t, translate, pointScale, showName }) {
 
       {label && (
         <div style={{
-          position: "absolute", left: 14, top: 0,
+          // The label lives inside the zoomed map container. Scaling its own
+          // font down keeps it readable, but a fixed 14px `left` still gets
+          // multiplied by the outer zoom (at 600% the name drifted 84px away
+          // from its icon). Compensate so the gap is always 14 screen pixels.
+          position: "absolute", left: 14 * pointScale, top: 0,
           transform: `translateY(-50%) scale(${pointScale})`,
           transformOrigin: "left center",
           color: "#fff",
@@ -308,18 +312,31 @@ function MarkerPoint({ marker, data, t, translate, pointScale, showName }) {
         </div>
       )}
 
-      {hovered && (
-        <div style={{
-          position: "absolute",
-          left: marker.cx < 25 ? 0 : marker.cx > 75 ? "auto" : 0,
-          right: marker.cx > 75 ? 0 : undefined,
-          top: tooltipAbove ? undefined : 14,
-          bottom: tooltipAbove ? 14 : undefined,
-          transform: marker.cx < 25 || marker.cx > 75 ? "none" : "translateX(-50%)",
-        }}>
-          <MarkerTooltip marker={marker} info={info} t={t} translate={translate} onClose={() => setHovered(false)} />
-        </div>
-      )}
+      {hovered && (() => {
+        // The tooltip is inside the lightbox's zoomed map wrapper. Without
+        // compensating, a 250px panel becomes 250px * zoom (1500px at 600%)
+        // and its 14px anchor gap drifts away from the marker. Scale the whole
+        // panel back by pointScale and derive every offset in screen pixels.
+        const scale = pointScale;
+        const leftEdge = marker.cx < 25;
+        const rightEdge = marker.cx > 75;
+        const centered = !leftEdge && !rightEdge;
+        const gap = 14 * scale;
+        return (
+          <div style={{
+            position: "absolute",
+            left: centered ? -125 * scale : leftEdge ? 0 : "auto",
+            right: rightEdge ? 0 : undefined,
+            top: tooltipAbove ? undefined : gap,
+            bottom: tooltipAbove ? gap : undefined,
+            transform: `scale(${scale})`,
+            transformOrigin: `${rightEdge ? "right" : "left"} ${tooltipAbove ? "bottom" : "top"}`,
+            zIndex: 80,
+          }}>
+            <MarkerTooltip marker={marker} info={info} t={t} translate={translate} onClose={() => setHovered(false)} />
+          </div>
+        );
+      })()}
     </div>
   );
 }
