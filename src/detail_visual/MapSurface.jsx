@@ -137,7 +137,6 @@ function MarkerTooltip({ marker, info, t, translate, onClose }) {
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       style={{
-        position: "absolute",
         width: 250,
         maxWidth: "min(70vw, 250px)",
         padding: "9px 10px",
