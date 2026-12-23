@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useI18n } from "./i18n.jsx";
 import { searchArticles, buildSearchIndex } from "./docsLazy.js";
 import { entityTitle } from "./entityStats.js";
+import { sectionEnabled } from "./sections.js";
 
 const LANG_NAMES = { cn: "中文", en: "EN", de: "DE", es: "ES", fr: "FR", ru: "RU" };
 const TYPE_LABELS = {
@@ -32,6 +33,9 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
   const [docsReady, setDocsReady] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef(null);
+  /* Docs are a parked section: do not build their index or show hits that the
+   * router will immediately bounce back to the home page. */
+  const docsEnabled = sectionEnabled("docs");
 
   // 构建 docs 索引
   const initDocs = useCallback(async () => {
@@ -46,7 +50,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
   useEffect(() => {
     if (open && !prevSearchOpen.current) {
       queueMicrotask(() => {
-        initDocs();
+        if (docsEnabled) initDocs();
         setQuery("");
         setResults({ data: [], docs: [] });
         setSelectedIdx(0);
@@ -55,11 +59,11 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
       setTimeout(() => inputRef.current?.focus(), 50);
     }
     prevSearchOpen.current = open;
-  }, [open, initDocs]);
+  }, [open, initDocs, docsEnabled]);
 
   // 搜索执行
   useEffect(() => {
-    if (!open || !query.trim() || (!data && !docsReady)) return;
+    if (!open || !query.trim() || (!data && !(docsEnabled && docsReady))) return;
 
     const timer = setTimeout(() => {
       setLoading(true);
@@ -71,30 +75,56 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
         for (const [type, items] of Object.entries(data)) {
           if (!items || typeof items !== "object") continue;
           for (const [key, item] of Object.entries(items)) {
-            const rawName = String(item.name || "").toLowerCase();
-            const transName = String(translate(item.name || "")).toLowerCase();
+            const rawNameText = String(item.name || "");
+            const transNameText = String(translate(item.name || ""));
+            const rawName = rawNameText.toLowerCase();
+            const transName = transNameText.toLowerCase();
             const rawKey = String(key || "").toLowerCase();
             /* Script-layer records have no `name`, so the title derived from
              * the key (`AgentManager.m_rewardVehicles` → "Reward Vehicles") is
              * the only thing a reader would type. */
-            const title = String(entityTitle(item)).toLowerCase();
+            const titleText = String(entityTitle(item));
+            const title = titleText.toLowerCase();
 
-            if (rawName.includes(q) || transName.includes(q) || rawKey.includes(q) || title.includes(q)) {
-              dataResults.push({
-                type: "data",
-                section: type,
-                label: transName || rawName || title || rawKey,
-                key,
-                path: `/params/${type}/${key}`,
-              });
-            }
+            /* Rank by *what* matched, not by category order. Before this,
+             * typing an exact weapon name and pressing Enter landed on the
+             * first unrelated vehicle whose key happened to contain it. */
+            let score = 0;
+            if (rawName === q || transName === q) score = 1000;
+            else if (rawKey === q) score = 900;
+            else if (rawName.startsWith(q)) score = 600;
+            else if (transName.startsWith(q)) score = 550;
+            else if (rawKey.startsWith(q)) score = 500;
+            else if (title.startsWith(q)) score = 400;
+            else if (rawName.includes(q)) score = 300;
+            else if (transName.includes(q)) score = 260;
+            else if (rawKey.includes(q)) score = 220;
+            else if (title.includes(q)) score = 160;
+
+            if (score && rawName) score += 20; // a named record beats a shell
+            if (!score) continue;
+
+            const displayName =
+              (transNameText && transNameText !== "—" && transNameText) ||
+              rawNameText ||
+              (titleText && titleText !== "—" && titleText) ||
+              key;
+            dataResults.push({
+              type: "data",
+              section: type,
+              label: displayName,
+              key,
+              score,
+              path: `/params/${type}/${key}`,
+            });
           }
         }
+        dataResults.sort((a, b) => b.score - a.score);
       }
 
       // 2. Docs 搜索
       let docResults = [];
-      if (docsReady) {
+      if (docsEnabled && docsReady) {
         try {
           docResults = (searchArticles(q, lang) || []).map((r) => ({
             type: "docs",
@@ -113,7 +143,7 @@ export default function GlobalSearch({ open, onClose, data, onNavigate }) {
     }, 150);
 
     return () => clearTimeout(timer);
-  }, [query, open, data, docsReady, lang, translate]);
+  }, [query, open, data, docsReady, docsEnabled, lang, translate]);
 
   const totalCount = results.data.length + results.docs.length;
 

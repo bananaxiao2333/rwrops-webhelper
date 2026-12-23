@@ -319,7 +319,10 @@ export default function Showcase() {
   const [pool, setPool] = useState([]);
   const [poolReady, setPoolReady] = useState(false);
   useEffect(() => {
-    if (!rawPool.length) { setPool([]); setPoolReady(false); return; }
+    // Nothing eligible is a final state, not a loading state. Leaving
+    // poolReady false here made the component spin forever instead of showing
+    // its "NO ENTITIES MATCH FILTERS" message.
+    if (!rawPool.length) { setPool([]); setPoolReady(true); return; }
     // Try filtering with hasAsset (synchronous after index loads)
     const filtered = rawPool.filter((item) => {
       const e = item.entity;
@@ -529,7 +532,7 @@ export default function Showcase() {
           <pointLight position={[0, -2, 2]} intensity={2} color="#64748b" />
           <ambientLight intensity={1.5} />
           {!reducedMotion && <ParticleField count={300} />}
-          <IconCard iconUrl={iconUrl} opacity={transitioning ? 0.25 : 1} />
+          <IconCard key={iconUrl || "empty"} iconUrl={iconUrl} opacity={transitioning ? 0.25 : 1} />
           {reducedMotion ? null : <CameraRotator moveIdx={moveState.idx} moveKey={moveState.idx} />}
         </Canvas>
       </div>

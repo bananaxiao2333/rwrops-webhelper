@@ -2,7 +2,7 @@ import { useHashRoute, useRouteParams, navigateTo } from "./hashRouter.js";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PACKAGE_PARAM, withPackage } from "./dataSource.js";
 import { useI18n } from "./i18n.jsx";
-import { HomePage } from "./routes.jsx";
+import { HomePage, NotFoundPage } from "./routes.jsx";
 import { sectionEnabled } from "./sections.js";
 import SEO from "./SEO.jsx";
 import { getArticleSlugsSync, getAllArticleMetas } from "./docsLazy.js";
@@ -963,6 +963,9 @@ export default function App() {
         } else if (isTools) {
           seoTitle = t("nav_tools");
           seoDesc = t("tools_count", TOOLS.length);
+        } else {
+          seoTitle = t("page_not_found");
+          seoDesc = t("page_not_found_body", route.path);
         }
         return <SEO title={seoTitle} description={seoDesc} canonicalPath={seoPath} lang={lang} />;
       })()}
@@ -1107,7 +1110,9 @@ export default function App() {
                 <p>{!data?.[activeType] ? `TYPE "${activeType}" NOT FOUND` : `ITEM "${itemKey}" NOT FOUND`}</p>
               </div>
             </div>
-           ) : null}
+           ) : (
+            <NotFoundPage path={route.path} categories={typeList} onNavigate={navigate} />
+           )}
           </Suspense>
           </ErrorBoundary>
         </main>

@@ -345,3 +345,88 @@ export function HomePage({ data, onTourOpen }) {
   );
 }
 
+/* ── 404 ── */
+export function NotFoundPage({ path, categories = [], onNavigate }) {
+  const t = useT();
+  const isMobile = useIsMobile();
+  const go = (to) => {
+    if (onNavigate) return onNavigate(to);
+    window.history.pushState(null, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+
+  return (
+    <div style={{
+      minHeight: "100%",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: isMobile ? "40px 20px" : "64px 56px",
+      background: "var(--bg-deep)",
+      fontFamily: "var(--font-body)",
+    }}>
+      <div style={{ width: "100%", maxWidth: 720 }}>
+        <div style={{
+          fontSize: "var(--font-xs)", fontFamily: "var(--font-mono)",
+          letterSpacing: "0.18em", color: "var(--accent)", marginBottom: 10,
+        }}>
+          404
+        </div>
+        <h1 style={{
+          margin: 0,
+          fontSize: isMobile ? "clamp(26px, 7vw, 36px)" : "clamp(32px, 3vw, 44px)",
+          fontFamily: "var(--font-display)", letterSpacing: "-0.02em",
+          color: "var(--text-primary)",
+        }}>
+          {t("page_not_found")}
+        </h1>
+        <p style={{
+          margin: "14px 0 0", maxWidth: "62ch",
+          fontSize: "var(--font-base)", lineHeight: 1.7,
+          color: "var(--text-secondary)",
+        }}>
+          {t("page_not_found_body", path)}
+        </p>
+        <button type="button" onClick={() => go("/")}
+          style={{
+            marginTop: 24, cursor: "pointer",
+            padding: "11px 22px",
+            background: "var(--accent)", color: "var(--bg-deep)",
+            border: "1px solid var(--accent)", borderRadius: "var(--radius-sm)",
+            fontSize: "var(--font-sm)", fontWeight: 700, fontFamily: "var(--font-body)",
+          }}>
+          {t("page_back_home")}
+        </button>
+
+        {categories.length > 0 && (
+          <div style={{ marginTop: 36, borderTop: "1px solid var(--border-subtle)", paddingTop: 18 }}>
+            <div style={{
+              fontSize: "var(--font-xxs)", fontFamily: "var(--font-mono)",
+              letterSpacing: "0.12em", color: "var(--text-muted)",
+              textTransform: "uppercase", marginBottom: 10,
+            }}>
+              {t("home_index")}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {categories.slice(0, 10).map((cat) => (
+                <button type="button" key={cat.type} onClick={() => go(`/params/${cat.type}`)}
+                  style={{
+                    cursor: "pointer", padding: "7px 12px",
+                    background: "var(--bg-surface)", color: "var(--text-secondary)",
+                    border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)",
+                    fontFamily: "var(--font-body)", fontSize: "var(--font-sm)",
+                  }}>
+                  {t(cat.type)}
+                  <span style={{ marginLeft: 7, color: "var(--text-dim)", fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)" }}>
+                    {cat.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

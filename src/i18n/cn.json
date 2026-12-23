@@ -1118,5 +1118,8 @@
   "tools_stash_viewer_error": "无法读取该文件，请确认是仓库快照的 JSON 或 CSV",
   "tools_stash_viewer_clear": "清空",
   "tools_stash_viewer_change": "换一个文件",
-  "tools_stash_viewer_parse": "正在解析…"
+  "tools_stash_viewer_parse": "正在解析…",
+  "page_not_found": "页面不存在",
+  "page_not_found_body": "地址“{0}”没有对应的页面。它可能已被改名，或者链接不完整。",
+  "page_back_home": "返回主页"
 }

@@ -1024,5 +1024,8 @@
   "tools_stash_viewer_error": "Could not read this file — please use a stash snapshot JSON or CSV",
   "tools_stash_viewer_clear": "Clear",
   "tools_stash_viewer_change": "Change file",
-  "tools_stash_viewer_parse": "Parsing…"
+  "tools_stash_viewer_parse": "Parsing…",
+  "page_not_found": "PAGE NOT FOUND",
+  "page_not_found_body": "The address \"{0}\" does not match any page in this build. It may have been renamed, or the link may be incomplete.",
+  "page_back_home": "Back to home"
 }
