@@ -12,10 +12,12 @@ const pack = (records) => indexRecords({ schema: SCHEMA_VERSION, counts: {}, rec
 const lang = pack([
   { type: "language", key: "cn", id: "ch", name: "Chinese", encoding: "utf-8", _source: "languages/cn/language.xml", _id: "language:cn@a" },
   { type: "language", key: "cn", texts: [{ key: "Private", translation: "列兵" }], _source: "languages/cn/misc_text_vanilla.xml", _id: "language:cn@b" },
+  { type: "language", texts: [{ key: "Sea Monster, fire mission", translation: "里海怪物，请求火力" }], _source: "languages/cn/misc_text_xmas2026.xml", _id: "language:?@c" },
 ]);
-assert.equal(lang.language.cn.texts.length, 1, "the translations must survive the merge");
+assert.equal(lang.language.cn.texts.length, 2, "all split translation files must survive the merge");
+assert.equal(lang.language.cn.texts.find((t) => t.key === "Sea Monster, fire mission")?.translation, "里海怪物，请求火力");
 assert.equal(lang.language.cn.name, "Chinese", "and so must the metadata from the other file");
-assert.equal(lang.language.cn._variants.length, 2, "both definitions stay reachable");
+assert.equal(lang.language.cn._variants.length, 3, "all definitions stay reachable");
 
 /* Richest record first, others only fill gaps — no field is silently replaced. */
 const fac = pack([

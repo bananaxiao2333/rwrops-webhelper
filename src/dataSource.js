@@ -169,12 +169,21 @@ export async function fetchFromSource(rel) {
  */
 export const SCHEMA_VERSION = 2;
 
+/* A translation file under languages/<locale>/ carries no @key in its XML.
+ * Recover the locale from its source path so split translation files still
+ * land in the same language bucket as the metadata record. */
+function localeFromLanguageSource(source) {
+  const parts = String(source || "").replaceAll("\\", "/").split("/");
+  const index = parts.indexOf("languages");
+  return index >= 0 ? parts[index + 1] || null : null;
+}
+
 export function indexRecords(payload) {
   if (payload?.schema === SCHEMA_VERSION) {
     const out = {};
     for (const r of payload.records) {
       const t = r.type ?? "unknown";
-      const id = r.key ?? r._id;
+      const id = r.key ?? (t === "language" ? localeFromLanguageSource(r._source) : null) ?? r._id;
       const bucket = (out[t] ??= {});
       const prev = bucket[id];
       if (!prev) {
@@ -206,6 +215,24 @@ export function indexRecords(payload) {
 
 const countFields = (r) => Object.keys(r).filter((k) => !k.startsWith("_")).length;
 
+/* Translation files are split by feature (misc_text_vanilla, misc_text_pacific,
+ * misc_text_xmas2026…). They are complementary, so merge instead of keeping
+ * only the longest array. Later variants win on a duplicate key, matching the
+ * lookup's own last-write-wins behaviour. */
+function mergeLanguageTexts(a, b) {
+  const map = new Map();
+  for (const list of [a, b]) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const id = item && typeof item === "object"
+        ? (item.key ?? JSON.stringify(item))
+        : JSON.stringify(item);
+      map.set(id, item);
+    }
+  }
+  return [...map.values()];
+}
+
 /* Richest definition first, then every other one fills the gaps it left. */
 function combine(variants) {
   const ordered = [...variants].sort((a, b) => countFields(b) - countFields(a));
@@ -214,7 +241,9 @@ function combine(variants) {
     for (const [k, val] of Object.entries(v)) {
       if (k.startsWith("_")) continue;
       const cur = merged[k];
-      if (cur === undefined || cur === null) merged[k] = val;
+      if (k === "texts" && merged.type === "language" && Array.isArray(val)) {
+        merged[k] = mergeLanguageTexts(cur, val);
+      } else if (cur === undefined || cur === null) merged[k] = val;
       else if (Array.isArray(cur) && Array.isArray(val) && val.length > cur.length) merged[k] = val;
     }
   }
