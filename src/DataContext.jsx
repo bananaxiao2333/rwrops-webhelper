@@ -3,6 +3,7 @@ import {
   getDataSource, indexRecords, fetchPackages, storedPackage,
   rememberPackage, setActivePackage, packageFromUrl, PACKAGE_PARAM,
 } from "./dataSource.js";
+import { languageList } from "./languageList.js";
 
 /* ── Minimal YAML parser for metadata.yaml ── */
 function parseMetadata(text) {
@@ -224,12 +225,7 @@ export const DataProvider = ({ children }) => {
     setReloadToken((n) => n + 1);
   }, []);
 
-  const languages = useMemo(() => {
-    if (!data?.language) return [];
-    return Object.entries(data.language)
-      .filter(([k, v]) => v.name && v.id && !k.startsWith("_"))
-      .map(([k, v]) => ({ locale: k, code: v.id, name: v.name }));
-  }, [data]);
+  const languages = useMemo(() => languageList(data?.language), [data]);
 
   if (error) {
     return (
