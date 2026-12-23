@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAsset, useAssetState } from "../assetLoader.jsx";
 import { useData } from "../DataContext.jsx";
 import { useI18n } from "../i18n.jsx";
 import { navigateTo } from "../hashRouter.js";
 import { withPackage } from "../dataSource.js";
+import { MARKER_TYPE_ORDER, useMapMarkers } from "../mapOverlay.js";
+import MapSurface, { MarkerLegend } from "./MapSurface.jsx";
+import MapLightbox from "./MapLightbox.jsx";
 import VizFrame from "./VizFrame";
 
 function resolveRef(entry, data) {
@@ -182,20 +185,42 @@ function OpacitySlider({ value, onChange, label }) {
 }
 
 function StackedMapView({ mapEntry }) {
-  const { t } = useI18n();
+  const { t, translate } = useI18n();
   const base = useAssetState(mapEntry?.hud_icon_filename);
   const height = useAssetState(mapEntry?.heightmap);
   const mask = useAssetState(mapEntry?.mask_image);
   const objects = useAssetState(mapEntry?.objects_svg);
+  // Active artwork layers plus the layers map_config explicitly enables: an
+  // include_layer can be display:none in the editor file (map1's capture
+  // zones are), while spawns and crates live in sibling layers that are
+  // displayed at runtime.
+  const includeLayers = useMemo(
+    () => (mapEntry?.include_layers || []).map((layer) => layer?.name).filter(Boolean),
+    [mapEntry],
+  );
+  const markers = useMapMarkers(objects.url, includeLayers);
 
-  const [opacities, setOpacities] = useState({ map: 1.0, height: 0.4, mask: 0.4, objects: 0.6 });
+  const [opacities, setOpacities] = useState({ map: 1.0, height: 0.25, mask: 0.25, objects: 0 });
+  // Keep the first view readable. Spawns, capture areas and radio coverage are
+  // the map's tactical skeleton; the denser vehicle / crate / support layers
+  // are one click away in the legend.
+  const [visible, setVisible] = useState(() => Object.fromEntries(MARKER_TYPE_ORDER.map((kind) => [
+    kind,
+    ["capture", "radio", "spawn", "extraction"].includes(kind),
+  ])));
+  const [showLabels, setShowLabels] = useState(true);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const setOpacity = (key, val) => setOpacities((p) => ({ ...p, [key]: val }));
+  const toggleMarker = (category) => setVisible((current) => ({
+    ...current,
+    [category]: current[category] === false,
+  }));
 
   const layers = [];
   if (base.url) layers.push({ key: "map", label: t("map_label"), url: base.url });
   if (height.url) layers.push({ key: "height", label: t("height_label"), url: height.url });
   if (mask.url) layers.push({ key: "mask", label: t("mask"), url: mask.url });
-  if (objects.url) layers.push({ key: "objects", label: t("objects_svg"), url: objects.url });
+  if (objects.url) layers.push({ key: "objects", label: t("map_objects_raw"), url: objects.url });
 
   /* Declared in the data but not in the asset pool. These used to render as a
    * broken <img> stretched across the whole map — name them instead. */
@@ -204,7 +229,11 @@ function StackedMapView({ mapEntry }) {
     { key: "objects", label: t("objects_svg"), state: objects },
   ].filter(({ state }) => state.missing);
 
-  if (layers.length === 0 && unavailable.length === 0) return null;
+  const hasSurface = base.url || height.url || mask.url || objects.url;
+  if (!hasSurface && unavailable.length === 0) return null;
+
+  const mapTitle = (mapEntry?.key || "").replace(/_/g, ".").toUpperCase() || "MAP";
+  const markerCount = markers.markers?.length || 0;
 
   return (
     <div>
@@ -245,6 +274,23 @@ function StackedMapView({ mapEntry }) {
           </span>
         ))}
         <div style={{ flex: 1, minWidth: 0 }} />
+        <button
+          type="button"
+          onClick={() => setShowLabels((value) => !value)}
+          aria-pressed={showLabels}
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            padding: "3px 8px",
+            border: `1px solid ${showLabels ? "var(--accent)" : "var(--border-subtle)"}`,
+            background: showLabels ? "var(--accent-subtle)" : "transparent",
+            color: showLabels ? "var(--accent)" : "var(--text-dim)",
+            fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)",
+            cursor: "pointer",
+          }}
+        >
+          <Icon aria-hidden="true" icon="mdi:label-outline" style={{ fontSize: 12 }} />
+          {t("map_marker_labels")}
+        </button>
         <span style={{
           fontSize: "var(--font-sm)", color: "var(--text-dim)",
           fontFamily: "var(--font-mono)", letterSpacing: "0.1em",
@@ -255,28 +301,103 @@ function StackedMapView({ mapEntry }) {
           {t("overlay")}
         </span>
       </div>
-      <div style={{
-        position: "relative", width: "100%",
-        aspectRatio: "16 / 9",
-        overflow: "hidden",
-        background: "var(--bg-void)",
-      }}>
-        {layers.map((layer) => (
-          <img
-            key={layer.key}
-            src={layer.url}
-            alt={layer.label}
-            style={{
-              position: "absolute", inset: 0,
-              width: "100%", height: "100%",
-              objectFit: "contain",
-              imageRendering: "pixelated",
-              opacity: opacities[layer.key],
-              transition: "opacity var(--dur-fast) var(--ease-smooth)",
-            }}
+
+      <div style={{ padding: "10px", background: "var(--bg-base)" }}>
+        <div
+          onClick={() => setLightboxOpen(true)}
+          style={{
+            position: "relative",
+            width: "min(100%, 78vh)",
+            margin: "0 auto",
+            cursor: "zoom-in",
+          }}
+        >
+          <MapSurface
+            baseUrl={base.url}
+            heightUrl={height.url}
+            maskUrl={mask.url}
+            rawUrl={objects.url}
+            opacities={opacities}
+            markers={markers.markers || []}
+            visible={visible}
+            showLabels={showLabels}
+            t={t}
+            translate={translate}
+            aspectRatio={markers.width / markers.height}
           />
-        ))}
+          <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); setLightboxOpen(true); }}
+            aria-label={t("map_lightbox_open")}
+            style={{
+              position: "absolute", top: 8, right: 8,
+              display: "inline-flex", alignItems: "center", gap: 5,
+              padding: "5px 8px",
+              border: "1px solid var(--accent)",
+              background: "rgba(7, 8, 11, 0.82)",
+              color: "var(--accent)",
+              fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)",
+              cursor: "zoom-in",
+            }}
+          >
+            <Icon aria-hidden="true" icon="mdi:arrow-expand-all" style={{ fontSize: 13 }} />
+            {t("map_lightbox_open")}
+          </button>
+        </div>
+
+        {markers.status === "loading" && (
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+            padding: "9px 10px", color: "var(--text-muted)",
+            fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)",
+          }}>
+            <Icon aria-hidden="true" icon="mdi:loading" style={{ fontSize: 14, animation: "spin 1s linear infinite" }} />
+            {t("map_marker_loading")}
+          </div>
+        )}
+        {markers.status === "error" && (
+          <div style={{
+            padding: "9px 10px", color: "var(--danger)",
+            fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)",
+          }}>
+            {t("map_marker_error")}
+          </div>
+        )}
+        {markers.status === "ready" && markerCount === 0 && (
+          <div style={{
+            padding: "9px 10px", color: "var(--text-dim)",
+            fontFamily: "var(--font-mono)", fontSize: "var(--font-xxs)",
+          }}>
+            {t("map_marker_empty")}
+          </div>
+        )}
       </div>
+
+      <MarkerLegend
+        markers={markers.markers || []}
+        visible={visible}
+        t={t}
+        onToggle={toggleMarker}
+      />
+
+      <MapLightbox
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        title={`${t("map_lightbox_title")} · ${mapTitle}`}
+        baseUrl={base.url}
+        heightUrl={height.url}
+        maskUrl={mask.url}
+        rawUrl={objects.url}
+        opacities={opacities}
+        markers={markers.markers || []}
+        visible={visible}
+        showLabels={showLabels}
+        onToggle={toggleMarker}
+        t={t}
+        translate={translate}
+        width={markers.width}
+        height={markers.height}
+      />
     </div>
   );
 }
