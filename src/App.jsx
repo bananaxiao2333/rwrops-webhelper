@@ -800,7 +800,7 @@ export default function App() {
   const activeType = isParams ? segmentsList[1] || null : null;
   const activeDocSlug = isDocs ? (segmentsList[1] || "").split("?")[0] || null : null;
   const toolsSlug = isTools ? (segmentsList[1] || null) : null;
-  const itemKey = isParams ? segmentsList[2] || null : null;
+  const itemKey = isParams ? route.itemKey : null;
 
   /* ── Stash injection bridge ──
    * A host page embedding this app in an <iframe> can push a stash snapshot

@@ -4,6 +4,7 @@
 
 import { useLocation } from "react-router-dom";
 import { withPackage } from "./dataSource.js";
+import { routeItemKey, routeSegments } from "./routePath.js";
 
 /* The URL is the shareable artifact, so it has to name the game package:
  * `/params/map_config/map13` is ambiguous between vanilla's map13 and
@@ -27,8 +28,7 @@ window.history.replaceState = (state, title, url) => _replaceState(state, title,
  * (Legacy API — kept for compatibility; prefer useHashRoute / useRouteParams.)
  */
 export function parseHashPath() {
-  const path = window.location.pathname;
-  const segments = path.split("/").filter((s) => s.length > 0);
+  const segments = routeSegments(window.location.pathname);
   return {
     path: "/" + segments.join("/"),
     segments,
@@ -42,12 +42,13 @@ export function parseHashPath() {
  */
 export function useHashRoute() {
   const location = useLocation();
-  const segments = location.pathname.split("/").filter((s) => s.length > 0);
+  const segments = routeSegments(location.pathname);
   return {
     path: location.pathname,
     segments,
     type: segments[0] || "",
     itemId: segments[1] || null,
+    itemKey: routeItemKey(segments),
   };
 }
 
@@ -70,15 +71,18 @@ export function navigateTo(path) {
  */
 export function useRouteParams(data) {
   const route = useHashRoute();
-  const { type, itemId } = route;
+  const type = route.segments[0] === "params" ? route.segments[1] || null : null;
+  const itemId = type ? route.itemKey : null;
 
   const hasOwn = Object.prototype.hasOwnProperty;
-  const typeExists = data && hasOwn.call(data, type);
+  const typeExists = data && type && hasOwn.call(data, type);
   const itemExists =
     typeExists && itemId && hasOwn.call(data[type], itemId);
 
   return {
     ...route,
+    type,
+    itemId,
     typeExists,
     itemExists,
     item: itemExists ? data[type][itemId] : null,
