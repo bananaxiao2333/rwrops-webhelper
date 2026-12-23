@@ -2,6 +2,7 @@ import { Icon } from "@iconify/react";
 import { useI18n } from "../i18n.jsx";
 import { useAsset } from "../assetLoader.jsx";
 import VizFrame from "./VizFrame";
+import { rankXpPoints } from "../rankXp.js";
 
 export default function FactionVisualization({ item }) {
   const { translate, t } = useI18n();
@@ -104,7 +105,7 @@ export default function FactionVisualization({ item }) {
                 <span style={{
                   fontSize: "var(--font-base)", fontWeight: 700, color: "var(--accent)", minWidth: 64, textAlign: "right", flexShrink: 0, fontFamily: "var(--font-display)",
                 }}>
-                  {(rank.xp * 10000).toFixed(0)}
+                  {rankXpPoints(rank.xp)}
                 </span>
               </div>
             );

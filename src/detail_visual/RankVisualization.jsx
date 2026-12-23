@@ -3,6 +3,7 @@ import { useData } from "../DataContext.jsx";
 import { useI18n } from "../i18n.jsx";
 import { useAsset } from "../assetLoader.jsx";
 import VizFrame from "./VizFrame";
+import { findRankIndex, rankProgressPercent, rankXpPoints } from "../rankXp.js";
 
 /* ── Extract unlock XP from item.capacities ──
    Pick the rank-sourced entry with the highest value, use its source_value. */
@@ -25,7 +26,7 @@ function fmtXp(val) {
 /* ── Small rank icon badge for the progression band ── */
 function RankBadge({ rank, isMatched, isPast, factionColor }) {
   const url = useAsset(rank.hud_icon?.filename);
-  const label = String(rank.xp || "");
+  const label = String(rankXpPoints(rank.xp));
   return (
     <div style={{
       width: 20, height: 20, flexShrink: 0,
@@ -54,17 +55,14 @@ function RankBadge({ rank, isMatched, isPast, factionColor }) {
 /* ── Per-faction rank progression card ── */
 function FactionRankCard({ faction, xpNeeded, factionColor, idx }) {
   const { translate } = useI18n();
-  const { ranks, name, maxXp } = faction;
+  const { ranks, name } = faction;
 
-  let matchedRank = null;
-  let matchedIdx = -1;
-  for (let i = ranks.length - 1; i >= 0; i--) {
-    if (ranks[i].xp * 10 <= xpNeeded) { matchedRank = ranks[i]; matchedIdx = i; break; }
-  }
-  if (!matchedRank) return null;
+  const matchedIdx = findRankIndex(ranks, xpNeeded);
+  if (matchedIdx < 0) return null;
+  const matchedRank = ranks[matchedIdx];
 
-  const pct = maxXp > 0 ? Math.min(((xpNeeded / 10) / maxXp) * 100, 100) : 0;
-  const xpDisplay = Math.round(xpNeeded * 1000);
+  const pct = rankProgressPercent(ranks, xpNeeded);
+  const xpDisplay = rankXpPoints(xpNeeded);
   const rankName = translate(matchedRank.name) || matchedRank.name;
   const factionName = translate(name);
 
@@ -193,8 +191,7 @@ export default function RankVisualization({ item }) {
           ? `rgb(${(f.color[0] * 255).toFixed(0)}, ${(f.color[1] * 255).toFixed(0)}, ${(f.color[2] * 255).toFixed(0)})`
           : "var(--accent)";
         const ranks = f.ranks;
-        const maxXp = ranks[ranks.length - 1].xp;
-        return { key, name: f.name || key, color: fc, ranks, maxXp };
+        return { key, name: f.name || key, color: fc, ranks };
       });
   }, [data]);
 
