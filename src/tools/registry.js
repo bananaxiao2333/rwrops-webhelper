@@ -32,4 +32,11 @@ export const TOOLS = [
     icon: "ph:package-open",
     path: "/tools/stash",
   },
+  {
+    id: "replay",
+    labelKey: "tools_replay",
+    descKey: "tools_replay_desc",
+    icon: "ph:film-strip",
+    path: "/tools/replay",
+  },
 ];

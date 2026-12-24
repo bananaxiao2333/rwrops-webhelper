@@ -25,6 +25,7 @@ const ToolsListPage = lazy(() => import("./tools/ToolsListPage.jsx"));
 const StallGenerator = lazy(() => import("./tools/StallGenerator.jsx"));
 const StashViewer = lazy(() => import("./tools/StashViewer.jsx"));
 const MetaGen = lazy(() => import("./tools/MetaGen.jsx"));
+const ReplayViewer = lazy(() => import("./tools/ReplayViewer.jsx"));
 const Showcase = lazy(() => import("./tools/Showcase.jsx"));
 const ExchangeRollModal = lazy(() => import("./detail_visual/ExchangeRollModal"));
 const DocsPage = lazy(() => import("./DocsPage.jsx"));
@@ -1154,6 +1155,10 @@ export default function App() {
            ) : isTools && toolsSlug === "metagen" ? (
             <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
               <MetaGen />
+            </Suspense>
+           ) : isTools && toolsSlug === "replay" ? (
+            <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
+              <ReplayViewer />
             </Suspense>
            ) : isTools ? (
             <Suspense fallback={<div className="loading-spinner" style={{ margin: "20vh auto" }} />}>
